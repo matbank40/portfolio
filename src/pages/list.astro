@@ -50,7 +50,7 @@ import '../styles/list.css'
                 </details>
               )}
             </div>
-            {(i===1 || i===2) && <a class="scene interactive" href={base + '/#' + (i + 1)} aria-label={'К сцене «' + name + '»'}>К сцене <Arrow /></a>}
+            <a class="scene interactive" href={base + '/#' + (i + 1)} aria-label={'К сцене «' + name + '»'}>К сцене <Arrow /></a>
           </li>
         )}
       </ol>

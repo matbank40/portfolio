@@ -23,23 +23,41 @@ export function createWalker(tex:{torso:T.Texture,arm:T.Texture,leg:T.Texture}){
   const farArm=A(.5,40),farLeg=L(.55,41),leg=L(1,42),torso=layer(tex.torso,340,10,304,840,6,24,1,43),arm=A(1,44)
   root.add(farArm.mesh,farLeg.mesh,leg.mesh,torso.mesh,arm.mesh)
   const limb=(p:V,hip:number,knee:number,foot:number):V=>{
-    const thigh=spin(p,HIP,hip),k=spin(KNEE as V,HIP,hip),shin0=spin(p,KNEE,-knee),toThigh=(q:V)=>spin(q,HIP,hip)
+    const thigh=spin(p,HIP,hip),shin0=spin(p,KNEE,-knee),toThigh=(q:V)=>spin(q,HIP,hip)
     const shin=toThigh(shin0),ankle=toThigh(spin(ANKLE as V,KNEE,-knee))
     let q:V;const a=smooth(p[1],KNEE[1]-75,KNEE[1]+75)
     q=[thigh[0]*(1-a)+shin[0]*a,thigh[1]*(1-a)+shin[1]*a]
     const b=smooth(p[1],ANKLE[1]-20,ANKLE[1]+34); if(b>0){const f=spin(shin,ankle,foot);q=[q[0]*(1-b)+f[0]*b,q[1]*(1-b)+f[1]*b]}
-    void k;return q
+    return q
   }
-  const pose=(p:number,k:number)=>[curve(gait.hip,p)*rad*.86*k,curve(gait.knee,p)*rad*(.25+.75*k)*k,(curve(gait.foot,p))*rad*k+(-curve(gait.hip,p)*.86+curve(gait.knee,p))*rad*k*.12] as const
+  const pose=(p:number,k:number)=>{
+    const hip=curve(gait.hip,p)*rad*.86*k
+    const knee=curve(gait.knee,p)*rad*(.25+.75*k)*k
+    // Keep the sole flat in mid-stance, then lift the heel before toe-off.
+    const pitch=curve([11,0,0,0,-3,-14,-32,-24,-5,9],p)*rad*k
+    return [hip,knee,pitch-hip+knee] as const
+  }
   const soles:V[]=[[385,1500],[440,1502],[520,1500],[585,1500],[625,1496]]
   const lowest=(a:readonly [number,number,number])=>Math.max(...soles.map(s=>limb(s,...a)[1]))
   // Distance covered by one full cycle: how far the standing foot travels under the body.
   const heel=(p:number)=>limb([450,1500],...pose(p,1))[0]
-  const stride=(heel(.02)-heel(.5))/.48*1.0
+  const stride=(heel(.055)-heel(.46))/.405
+  const offset=heel(.055)+stride*.055
+  function lock(p:number,angles:ReturnType<typeof pose>,weight:number){
+    const phase=T.MathUtils.euclideanModulo(p+.06,1)-.06
+    const contact=smooth(phase,-.06,.055)*(1-smooth(phase,.46,.61))
+    return (offset-stride*phase-limb([450,1500],...angles)[0])*contact*weight*weight
+  }
   return {root,stride,height:1480,
     update(cycle:number,k:number,breath=0){
       const a=pose(cycle,k),b=pose(cycle+.5,k),ground=Math.max(lowest(a),lowest(b)),drop=GROUND-ground
-      leg.set(p=>limb(p,...a),drop);farLeg.set(p=>limb([p[0]+6,p[1]],...b),drop)
+      const shift=lock(cycle,a,k),farShift=lock(cycle+.5,b,k)
+      const planted=(p:V,angles:ReturnType<typeof pose>,adjust:number)=>{
+        const out=limb(p,...angles)
+        out[0]+=adjust*smooth(p[1],800,1320)
+        return out
+      }
+      leg.set(p=>planted(p,a,shift),drop);farLeg.set(p=>planted(p,b,farShift),drop)
       const lean=-.035*k,bow=Math.sin(cycle*Math.PI*4)*.008*k
       const up=(p:V):V=>{const q=spin(p,HIP,lean+bow);return [q[0]+smooth(p[1],560,850)*Math.sin(cycle*Math.PI*2-.5)*9*k*(p[0]-480)/140,q[1]-breath*2*(1-smooth(p[1],330,800))]}
       torso.set(up,drop)

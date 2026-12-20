@@ -1,5 +1,6 @@
 ---
 import {base,projects,number} from '../projects'
+import {posters,duration,menu} from '../scenes'
 import Head from '../components/Head.astro'
 import Nav from '../components/Nav.astro'
 import Arrow from '../components/Arrow.astro'
@@ -21,16 +22,21 @@ import '../styles/tour.css'
     {['Платон 101','Коперник 96','Тихо 85','Клавий 231'].map(name=><div class="crater" hidden><b>{name.split(' ')[0]}</b> {name.split(' ')[1]} км</div>)}
     <div class="intro"><strong>Кирилл Монаенков</strong><br/>Делаю сайты,<br/>программы и ботов</div>
     <section class="label" style="visibility:hidden"><h2>{projects[1].name}</h2><p>{projects[1].text}</p></section>
-    <section class="nextup" hidden><h2>{projects[2].name}</h2><p>{projects[2].text}</p>
-      <a class="action" href={projects[2].url} target="_blank" rel="noopener">{projects[2].action}<Arrow/></a>
-    </section>
+    {posters.map(({project,x})=>{
+      const p=projects[project]
+      return <section class:list={['caption',{'right':x<.5}]} hidden>
+        <h2>{p.name}{p.status && <span> · {p.status}</span>}</h2>
+        <p>{p.text}</p>
+        {p.url && <a class="action" href={p.url} target="_blank" rel="noopener">{p.action}<Arrow/></a>}
+      </section>
+    })}
     <div class="bar"><i></i></div>
   </main>
   <dialog aria-label="Проекты">
     <button id="close" aria-label="Закрыть">Закрыть ×</button>
-    <nav>{projects.map((p,i)=><button data-go={i+1}><span>{number(i+1)}</span>{p.name}<Arrow/></button>)}</nav>
+    <nav>{menu.map((idx,i)=><button data-go={idx+1}><span>{number(i+1)}</span>{projects[idx].name}<Arrow/></button>)}</nav>
   </dialog>
-  <div class="distance" aria-hidden="true" style="height:1000vh"></div>
+  <div class="distance" aria-hidden="true" style={'height:'+(duration+1)*100+'svh'}></div>
   <script>
     import { start } from '../tour'
     import { base } from '../projects'

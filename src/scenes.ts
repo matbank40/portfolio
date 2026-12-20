@@ -1,6 +1,39 @@
 import {base} from './projects'
-export const ranges=[{id:'cover',start:0,end:.25},{id:'moon',start:.25,end:.79},{id:'exit',start:.79,end:1}]
-const links:Record<number,number>={0:0,2:.35,3:1}
+
+// A still spread followed by a horizontal change of ink, measured in viewport heights.
+export const posters = [
+  {id:'time',project:2,word:'PC TIME',paper:0xf0ede3,ink:0x151512,x:.62,h:.754,mirror:true},
+  {id:'bank',project:0,word:'МАТБАНК',paper:0xe94329,ink:0x151512,x:.34,h:.84,mirror:false},
+  {id:'disco',project:3,word:'ДИСКОТЕКА',paper:0x161617,ink:0xf1eddf,x:.68,h:.86,mirror:true},
+  {id:'school',project:4,word:'ШКОЛЬНЫЙ ИИ',paper:0xcddbe3,ink:0x172327,x:.39,h:.66,mirror:false},
+  {id:'bus',project:5,word:'АВТОБУСЫ',paper:0xffbf39,ink:0x171710,x:.705,h:.765,mirror:false},
+  {id:'truck',project:6,word:'ТЫЛОВИК',paper:0x303b32,ink:0xf0ebd7,x:.32,h:.83,mirror:true},
+  {id:'text',project:7,word:'ПЛАГНЕТ',paper:0xd9d3be,ink:0x211e18,x:.59,h:.695,mirror:true},
+]
+export const introLength=9
+export const hold=1.04, crossing=2.12
+export const duration = introLength + posters.length*hold + (posters.length-1)*crossing
+export const starts=posters.map((_,i)=>introLength+i*(hold+crossing))
+export const ranges=[
+  {id:'cover',start:0,end:2.25/duration},
+  {id:'moon',start:2.25/duration,end:7.11/duration},
+  {id:'exit',start:7.11/duration,end:introLength/duration},
+  ...posters.map((a,i)=>({id:a.id,start:starts[i]/duration,end:(starts[i+1]??duration)/duration}))
+]
+const links:Record<number,number>={0:0,2:3.15/duration}
+posters.forEach((p,i)=>{links[p.project+1]=(starts[i]+hold*.45)/duration})
+export function spread(units:number){
+  const i=Math.max(0,starts.findLastIndex(start=>start<=units))
+  const t=units-starts[i]
+  return {i,t,pass:i===posters.length-1?0:Math.min(1,Math.max(0,(t-hold)/crossing))}
+}
+export function still(value:number){
+  const units=value*duration
+  if(units<introLength)return units<1.65?0:units<7.4?links[2]:links[3]
+  const {i,pass}=spread(units)
+  return links[posters[i+(pass>.5?1:0)].project+1]
+}
+export const menu=[1,...posters.map(p=>p.project)]
 declare global {
   interface Window {__seek:(value:number)=>Promise<void>;__ranges:typeof ranges}
 }

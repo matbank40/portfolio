@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { createMoon } from './exhibits/moon'
 import { base } from './projects'
-import { ranges, navigation } from './scenes'
+import { ranges, navigation, duration, posters, introLength, spread, still } from './scenes'
 import { createWalker } from './walker'
 const $=<E extends HTMLElement=HTMLElement>(s:string)=>document.querySelector<E>(s)!
 const {lerp,clamp,damp}=T.MathUtils
@@ -18,10 +18,10 @@ export async function start(){
   const L=new T.TextureLoader()
   const [photo,torso,arm,leg]=await Promise.all(['portrait','torso','arm','leg'].map(k=>L.loadAsync(base+'/media/'+A[k]+'.webp'))); photo.anisotropy=8
   for(const t of [torso,arm,leg])t.anisotropy=8
-  const words=['КИРИЛЛ','PC TIME'].map(s=>{
-    const c=document.createElement('canvas');c.width=2400;c.height=900;const g=c.getContext('2d')!
+  const words=['КИРИЛЛ',...posters.map(p=>p.word)].map(s=>{
+    const c=document.createElement('canvas');c.width=1920;c.height=720;const g=c.getContext('2d')!
     g.font='900 1000px "Sofia Sans Extra Condensed Variable"';const m=g.measureText(s),w=m.actualBoundingBoxRight+m.actualBoundingBoxLeft,h=m.actualBoundingBoxAscent+m.actualBoundingBoxDescent
-    g.setTransform(2400/w,0,0,900/h,0,0);g.font='900 1000px "Sofia Sans Extra Condensed Variable"';g.fillText(s,m.actualBoundingBoxLeft,m.actualBoundingBoxAscent)
+    g.setTransform(1920/w,0,0,720/h,0,0);g.font='900 1000px "Sofia Sans Extra Condensed Variable"';g.fillText(s,m.actualBoundingBoxLeft,m.actualBoundingBoxAscent)
     const t=new T.CanvasTexture(c);t.anisotropy=8;return t
   })
   const banner=(()=>{const c=document.createElement('canvas');c.width=4096;c.height=620;const g=c.getContext('2d')!;g.font='900 820px "Sofia Sans Extra Condensed Variable"';const m=g.measureText('ЛУННЫЕ КРАТЕРЫ'),k=4080/m.width;g.setTransform(k,0,0,k,8,600);g.fillStyle='#f0ede3';g.fillText('ЛУННЫЕ КРАТЕРЫ',0,0);const t=new T.CanvasTexture(c);t.anisotropy=8;t.colorSpace=T.SRGBColorSpace
@@ -35,25 +35,44 @@ export async function start(){
   const sg=new T.BufferGeometry();sg.setAttribute('position',new T.BufferAttribute(p,3));sg.setAttribute('size',new T.BufferAttribute(q,1))
   const stars=new T.Points(sg,new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{px:{value:1},a:{value:1}},vertexShader:'attribute float size;uniform float px;void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_PointSize=size*1.5*px;}',fragmentShader:'uniform float a;void main(){float d=length(gl_PointCoord-.5);gl_FragColor=vec4(.94,.92,.86,a*smoothstep(.5,.1,d)*.75);}'}))
   stars.frustumCulled=false;space.add(stars)
-  const u={ratio:{value:1},photo:{value:photo},word:{value:words[0]},res:{value:new T.Vector2()},k:{value:1},at:{value:new T.Vector2()},turn:{value:0},mirror:{value:0},bg:{value:new T.Color()},ink:{value:new T.Vector3(.082,.082,.07)},wordBox:{value:new T.Vector4()},wk:{value:1},deep:{value:0},sway:{value:0},time:{value:0},glint:{value:0}}
+  const rgb=(hex:number)=>new T.Vector3((hex>>16)/255,(hex>>8&255)/255,(hex&255)/255)
+  const colors=posters.map(p=>({bg:rgb(p.paper),ink:rgb(p.ink)}))
+  const u={change:{value:0},ink2:{value:rgb(0)},bg2:{value:rgb(0)},word2:{value:words[0]},target:{value:new T.Vector4()},ratio:{value:1},photo:{value:photo},word:{value:words[0]},res:{value:new T.Vector2()},k:{value:1},at:{value:new T.Vector2()},turn:{value:0},mirror:{value:0},bg:{value:new T.Color()},ink:{value:new T.Vector3(.082,.082,.07)},wordBox:{value:new T.Vector4()},wk:{value:1},deep:{value:0},sway:{value:0},time:{value:0},glint:{value:0}}
   const poster=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({uniforms:u,transparent:true,depthTest:false,depthWrite:false,
     vertexShader:'void main(){gl_Position=vec4(position.xy,0.,1.);}',
     fragmentShader:`
-    uniform float ratio;uniform sampler2D photo,word;uniform vec2 res,at;uniform float k,turn,mirror,wk,deep,sway,time,glint;uniform vec3 ink,bg;uniform vec4 wordBox;
+    uniform float ratio;uniform sampler2D photo,word,word2;
+    uniform vec3 ink2,bg2;uniform vec4 target;uniform float change;uniform vec2 res,at;uniform float k,turn,mirror,wk,deep,sway,time,glint;uniform vec3 ink,bg;uniform vec4 wordBox;
     float hash(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
     void main(){
       vec2 s=vec2(gl_FragCoord.x,res.y*ratio-gl_FragCoord.y)/ratio;              // css px, y down
       // portrait pixel under this screen pixel; the camera rolls around the lens
-      vec2 d=(s-at)/k; float c=cos(turn),z=sin(turn); d=mat2(c,z,-z,c)*d; if(mirror>.5)d.x=-d.x;
+      float edge=change*1.2-.1;
+      float wipe=smoothstep(-.0015,.0015,edge-s.x/res.x);
+      float adv=mix(change,change-1.,wipe);
+      vec2 center=mix(at,target.xy,wipe);
+      float scale=mix(k,target.z,wipe);
+      float flip=mix(mirror,target.w,wipe);
+      vec2 d=(s-center-vec2(res.x*.054*adv,0.))/scale; float c=cos(turn),z=sin(turn); d=mat2(c,z,-z,c)*d; if(flip>.5)d.x=-d.x;
       vec2 i=vec2(651.8,264.)+d;
       i.x-=sway*smoothstep(690.,420.,i.y)*(6.+7.*(1.-pow(clamp(abs(i.x-715.)/250.,0.,1.),2.)));
       vec2 t=i/vec2(1448.,1086.);
       vec4 man=(t.x<0.||t.x>1.||t.y<0.||t.y>1.)?vec4(0.):texture2D(photo,vec2(t.x,1.-t.y));
-      vec3 col=bg;
-      vec2 wp=((s-res*.5)/wk+res*.5-wordBox.xy)/wordBox.zw;
-      if(wp.x>0.&&wp.x<1.&&wp.y>0.&&wp.y<1.)col=mix(col,ink,texture2D(word,vec2(wp.x,1.-wp.y)).a);
+      vec3 col=mix(bg,bg2,wipe);
+      vec2 wp=((s-res*.5-vec2(res.x*.12*adv,0.))/wk+res*.5-wordBox.xy)/wordBox.zw;
+      if(wp.x>0.&&wp.x<1.&&wp.y>0.&&wp.y<1.){
+        vec2 uv=vec2(wp.x,1.-wp.y);
+        float mask=wipe>.5?texture2D(word2,uv).a:texture2D(word,uv).a;
+        col=mix(col,mix(ink,ink2,wipe),mask);
+      }
       col*=1.+(hash(floor(s*1.))-.5)*.05;
       col=mix(col,man.rgb,man.a);
+      if(change>0.) {
+        float motion=smoothstep(0.,.26,change)*(1.-smoothstep(.74,1.,change));
+        float bottom=smoothstep(.57,.96,s.y/res.y);
+        col=mix(col,vec3(.895,.883,.84),motion*(.23+.72*bottom));
+        gl_FragColor=vec4(col,1.);return;
+      }
       // The camera sits in the corner of the frame. Photographed pixels give way to a drawn surface up close.
       vec2 q=d*vec2(1.06,1.); float far=length(q), o=far/4.7, aa=.8/k/4.7;
       float close=smoothstep(3.5,15.,k);
@@ -78,33 +97,59 @@ export async function start(){
       gl_FragColor=mix(vec4(col,1.),vec4(vec3(shine),max(shine,inner)),hole);
     }`  }))
   poster.frustumCulled=false
-  poster.renderOrder=90;space.add(poster)
+  poster.renderOrder=10;space.add(poster)
   let w=0,h=0
   const resize=()=>{w=innerWidth;h=innerHeight;const d=Math.min(devicePixelRatio,2);r.setPixelRatio(d);r.setSize(w,h,false);u.ratio.value=d;u.res.value.set(w,h);cam.left=-w/2;cam.right=w/2;cam.top=h/2;cam.bottom=-h/2;cam.updateProjectionMatrix();stars.material.uniforms.px.value=d}
   addEventListener('resize',resize);resize()
-  const tags=Array.from(document.querySelectorAll<HTMLElement>('.crater')),label=$('.label'),intro=$('.intro'),next=$('.nextup'),spot=new T.Vector3()
+  const tags=Array.from(document.querySelectorAll<HTMLElement>('.crater')),label=$('.label'),intro=$('.intro'),captions=Array.from(document.querySelectorAll<HTMLElement>('.caption')),spot=new T.Vector3()
   const mouse=new T.Vector2(),seen=new T.Vector2();addEventListener('pointermove',e=>mouse.set(e.clientX/w*2-1,e.clientY/h*2-1))
   const max=()=>document.documentElement.scrollHeight-innerHeight
   const motion=matchMedia('(prefers-reduced-motion: reduce)')
   let clock=0,soft=0,manual=false,trail=0,way=1,pace=1
-  const stop=(p:number)=>p<.22?0:p<.72?.35:1
+  let lastPass=0,previousIndex=-1,previousProgress=0
+  function pose(i:number,wide:boolean){
+    const p=posters[i]
+    const right=p.x>.5
+    const scale=(wide?Math.min(h*p.h,w*(.5+Math.abs(.5-p.x)*.58)):Math.min(h*(.375+(p.h-.66)*.35),w*1.06))/H
+    const x=wide?w*p.x:w*(right?.61:.4)
+    return {x:x+(CAM.x-W*.5)*scale*(p.mirror?-1:1),y:h-(H-CAM.y)*scale,k:scale,m:p.mirror?1:0}
+  }
   function tick(dt:number,at?:number){
-    clock+=dt;const target=at??clamp(scrollY/max(),0,1);soft=motion.matches?stop(target):at!=null?at:damp(soft,target,9,dt)
-    const s=soft;seen.x=damp(seen.x,mouse.x,4,dt);seen.y=damp(seen.y,mouse.y,4,dt)
+    clock+=dt;const target=at??clamp(scrollY/max(),0,1);soft=motion.matches?still(target):at!=null?at:damp(soft,target,9,dt)
+    const units=soft*duration,s=clamp(units/introLength,0,1)
+    const {i:idx,pass}=spread(units)
+    const after=units>=introLength
+    const dir=soft-previousProgress
+    previousProgress=soft
+    if(after&&Math.abs(dir)>1e-7)way=Math.sign(dir)
+    seen.x=damp(seen.x,mouse.x,4,dt);seen.y=damp(seen.y,mouse.y,4,dt)
     const wide=w>h,IN=.25,OUT=.79,second=s>.5
     const dive=second?1-clamp((s-OUT)/.175,0,1):clamp((s-.035)/(IN-.035),0,1)
+    const rest=pose(idx,wide)
+    const other=pose(Math.min(idx+1,posters.length-1),wide)
     const e=dive*dive*(3-2*dive),k0=wide?Math.min(h*.76,w*.7)/H:Math.min(h*.52,w*1.14)/H,k1=Math.hypot(w,h)/2/(CAM.hole/2)*1.02
-    const k=k0*Math.pow(k1/k0,e*.8+e*e*.2)
+    const k=(second?rest.k:k0)*Math.pow(k1/k0,e*.8+e*e*.2)
     const m=second?-1:1
     // lens on the resting poster, then in the middle of the screen
     const home=new T.Vector2(w/2+(CAM.x-W/2)*k0*m+(second?w*(wide?.08:.275):wide?0:w*.04)+seen.x*-4,h-(H-CAM.y)*k0)
+    if(second)home.set(rest.x,rest.y)
     const pull=1-Math.pow(1-e,3.2)
     const cx0=lerp(home.x,w/2,pull),cy0=lerp(home.y,h/2,pull)
     poster.visible=dive<.999
-    u.k.value=k;u.at.value.set(cx0,cy0);u.turn.value=-.12*m*pull;u.mirror.value=second?1:0;u.deep.value=ramp(e,.8,1)
+    u.k.value=k;u.at.value.set(cx0,cy0);u.turn.value=-.12*m*pull;u.mirror.value=second?rest.m:0;u.deep.value=ramp(e,.8,1)
     u.sway.value=(seen.x*.9+Math.sin(clock*.6)*.25)*m*(1-e);u.time.value=clock;u.glint.value=((clock*46)%420)-190
-    u.word.value=words[second?1:0];u.bg.value.setRGB(...(second?[.941,.929,.89]:[.98,.294,.173]) as [number,number,number],T.LinearSRGBColorSpace)
-    const ww=w*.925,wh=h*(wide?.518:.263);u.wordBox.value.set((w-ww)/2-seen.x*9,h*(wide?.165:.134),ww,wh);u.wk.value=Math.pow(k/k0,.42)
+    const nextIndex=Math.min(idx+1,posters.length-1)
+    u.word.value=words[second?idx+1:0]
+    u.word2.value=words[nextIndex+1]
+    u.target.value.set(other.x,other.y,other.k,other.m)
+    u.change.value=pass
+    u.ink.value.copy(second?colors[idx].ink:rgb(0x151512))
+    const color=second?colors[idx].bg:rgb(0xfa4b2c)
+    u.bg.value.setRGB(color.x,color.y,color.z)
+    u.ink2.value.copy(colors[nextIndex].ink);u.bg2.value.copy(colors[nextIndex].bg)
+    const ww=w*.925,wh=h*(second?(wide?(h<680?.344:.402):.188):(wide?.518:.263))
+    u.wordBox.value.set((w-ww)/2-seen.x*9,h*(wide?.165:.134),ww,wh)
+    u.wk.value=Math.pow(k/(second?rest.k:k0),.42)
     // the world behind the glass
     const q=clamp((s-IN)/(OUT-IN),0,1)
     const full=Math.min(h*.8,w*(wide?.62:.87))
@@ -130,19 +175,53 @@ export async function start(){
       man.update(way*D/(man.stride*z),pace,Math.sin(clock*1.6)*(1-pace))
       shade.position.set(mx-w/2,h/2-fy-h*.004,2990);shade.rotation.z=-tilt;shade.scale.set(man.stride*z*.8,h*.03,1)
     }
-    const pass=clamp((q-.40)/.45,0,1),capH=h*(wide?.40:.24),bw=capH/banner.cap*(4096/620)
-    banner.mesh.visible=pass>0&&pass<1;banner.mesh.scale.set(bw,bw,1);banner.mesh.position.set(lerp(w/2+bw/2,-w/2-bw/2,pass),h*(wide?.5-.115:.5-.2)-capH/2-(wide?0:0),-1500)
+    const pan=clamp((q-.40)/.45,0,1),capH=h*(wide?.40:.24),bw=capH/banner.cap*(4096/620)
+    banner.mesh.visible=pan>0&&pan<1;banner.mesh.scale.set(bw,bw,1);banner.mesh.position.set(lerp(w/2+bw/2,-w/2-bw/2,pan),h*(wide?.5-.115:.5-.2)-capH/2,-1500)
     stars.scale.set(w*(1+.25*q),w*(1+.25*q),1);stars.position.set(-q*w*.12,0,-2500);stars.rotation.z=roll*.06
+    if(after && pass>0){
+      const crossX=w*(pass*1.2-.1)
+      const z=Math.min(h*(wide?.56:.4),w*.76)/man.height
+      const floor=h*.94
+      const travelled=(w*1.2*pass)/z
+      const d=idx===previousIndex?Math.abs(pass-lastPass)*1.2*w/z:0
+      pace=at!=null?1:damp(pace,clamp(d/Math.max(.008,dt)/man.stride*2.7,0,1),d>.01?22:6,dt)
+      man.root.visible=shade.visible=true
+      man.root.position.set(crossX-w/2,h/2-floor,3000)
+      man.root.scale.set(z*way,z,z)
+      man.root.rotation.z=0
+      man.update(way*travelled/man.stride,pace,Math.sin(clock*1.6)*(1-pace))
+      shade.position.set(crossX-w/2,h/2-floor,2990)
+      shade.rotation.z=0
+      shade.scale.set(man.stride*z*.92,h*.035,1)
+    }
+    previousIndex=idx;lastPass=pass
+    stars.visible=moon.root.visible=dive>.001
     r.setClearColor(0x0b0c0f,1);r.clear();r.render(space,cam);
     moon.root.updateWorldMatrix(true,true)
     moon.marks.forEach((mark,i)=>{const on=mark.shown>.35,t=tags[i];t.hidden=!on;if(!on)return;mark.anchor.getWorldPosition(spot);const rr=size*mark.km/6950;t.style.transform=`translate(${Math.min(w-t.offsetWidth-14,spot.x+w/2+rr*.8+10)}px,${h/2-spot.y-rr*.8-22}px)`;t.style.opacity=String(ramp(mark.shown,.35,1))})
     // type
     const say=ramp(q,.05,.12)*(1-ramp(q,.275,.35));label.style.opacity=String(say);label.style.visibility=say<.01?'hidden':'';label.style.setProperty('--k',String((1-ramp(q,.05,.14))-ramp(q,.275,.38)))
     intro.style.opacity=String(1-ramp(dive,0,.22));intro.hidden=second||dive>.22
-    next.hidden=!second||dive>.16;next.style.opacity=String(1-ramp(dive,0,.16))
-    document.body.style.color=dive>.20?'#f0ede3':'#151512'
+    captions.forEach((c,i)=>{
+      const isNext=i===idx+1
+      const a=i===idx?1-ramp(pass,0,.135):isNext?ramp(pass,.865,1):0
+      const opacity=second?(1-ramp(dive,0,.16))*a:0
+      c.hidden=opacity<.005
+      if(!c.hidden){
+        c.style.opacity=String(opacity)
+        c.style.translate=((isNext?-1:1)*(1-opacity)*4)+'vw 0'
+        c.style.color='#'+posters[i].ink.toString(16).padStart(6,'0')
+        c.inert=opacity<.4
+      }
+    })
+    document.body.style.color=dive>.20?'#f0ede3':second?'#'+posters[idx].ink.toString(16).padStart(6,'0'):'#151512'
+    const header=$('.top')
+    header.style.color=''
+    for(const el of header.querySelectorAll<HTMLElement>('a,button')){
+      el.style.color=pass>0&&pass*1.2-.1>(el.offsetLeft+el.offsetWidth/2+((el.parentNode as HTMLElement)===header?0:w*.4))/w?'#'+posters[nextIndex].ink.toString(16).padStart(6,'0'):''
+    }
     document.body.classList.toggle('zoom',dive>.2&&dive<.85)
-    $('.bar i').style.transform=`scaleX(${s})`
+    $('.bar i').style.transform=`scaleX(${soft})`
   }
   const jump=navigation()
   if(jump!=null) soft=jump
@@ -160,7 +239,7 @@ export async function start(){
   for(const key of ['wheel','touchstart','keydown','pointerdown','resize']) addEventListener(key,resume,{passive:true})
   window.__ranges=ranges
   window.__seek=async p=>{
-    manual=true;way=1;clock=0;mouse.set(0,0);seen.set(0,0)
+    manual=true;way=1;previousProgress=p;clock=0;mouse.set(0,0);seen.set(0,0)
     window.scrollTo({top:max()*p,behavior:'instant'})
     trail=-Infinity
     tick(.016,p)
