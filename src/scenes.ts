@@ -9,6 +9,7 @@ export const posters = [
   {id:'bus',project:5,word:'АВТОБУСЫ',paper:0xffbf39,ink:0x171710,x:.705,h:.765,mirror:false},
   {id:'truck',project:6,word:'ТЫЛОВИК',paper:0x303b32,ink:0xf0ebd7,x:.32,h:.83,mirror:true},
   {id:'text',project:7,word:'ПЛАГНЕТ',paper:0xd9d3be,ink:0x211e18,x:.59,h:.695,mirror:true},
+  {id:'end',project:8,word:'КИРИЛЛ',paper:0xfa4b2c,ink:0x151512,x:.62,h:.754,mirror:false},
 ]
 export const introLength=9
 export const hold=1.04, crossing=2.12

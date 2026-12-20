@@ -147,7 +147,8 @@ export async function start(){
     const color=second?colors[idx].bg:rgb(0xfa4b2c)
     u.bg.value.setRGB(color.x,color.y,color.z)
     u.ink2.value.copy(colors[nextIndex].ink);u.bg2.value.copy(colors[nextIndex].bg)
-    const ww=w*.925,wh=h*(second?(wide?(h<680?.344:.402):.188):(wide?.518:.263))
+    const final=posters[idx].id==='end'
+    const ww=w*.925,wh=h*(second?(wide?(h<680?.344:final?.49:.402):.188):(wide?.518:.263))
     u.wordBox.value.set((w-ww)/2-seen.x*9,h*(wide?.165:.134),ww,wh)
     u.wk.value=Math.pow(k/(second?rest.k:k0),.42)
     // the world behind the glass
@@ -215,6 +216,14 @@ export async function start(){
       }
     })
     document.body.style.color=dive>.20?'#f0ede3':second?'#'+posters[idx].ink.toString(16).padStart(6,'0'):'#151512'
+    const signature=$('.signature')
+    signature.hidden=!final
+    if(final){
+      const fall=motion.matches?1:ramp(units-duration+1.04,0,.62)
+      const size=rest.k*H
+      const x=rest.x-(CAM.x-W/2)*rest.k-size*.145
+      signature.style.cssText='width:'+size*.195+'px;left:'+x+'px;top:'+(h-size*1.082-(1-fall)*h*.25)+'px;opacity:'+fall
+    }
     const header=$('.top')
     header.style.color=''
     for(const el of header.querySelectorAll<HTMLElement>('a,button')){
