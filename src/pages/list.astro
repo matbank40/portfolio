@@ -1,0 +1,74 @@
+---
+import Head from '../components/Head.astro'
+import Brand from '../components/Brand.astro'
+import Arrow from '../components/Arrow.astro'
+import Crown from '../components/Crown.astro'
+import { base, projects, number, telegram, github } from '../projects'
+import '../styles/list.css'
+---
+
+<html lang="ru" id="start">
+  <head>
+    <Head title="Все проекты — Кирилл Монаенков" />
+  </head>
+  <body>
+    <a class="skip" href="#projects">К списку проектов</a>
+    <header>
+      <nav aria-label="Навигация">
+        <Brand />
+        <a class="back interactive" href={base + '/'}><Arrow /> Назад</a>
+        <a href={github}>GitHub <Arrow /></a>
+        <a href={telegram}>Telegram <Arrow /></a>
+      </nav>
+      <div class="masthead">
+        <h1>Проекты</h1>
+        <p><strong>Кирилл Монаенков</strong>Делаю сайты, программы и ботов</p>
+        <div class="portrait" aria-hidden="true">
+          <img alt="" src={base + '/media/print.webp'} width="1448" height="1086" />
+          <Crown />
+        </div>
+      </div>
+    </header>
+    <main id="projects">
+      <ol role="list">
+        {projects.map(({name, status, text, action, url, image}, i) =>
+          <li id={'project-' + (i + 1)}>
+            <span class="index" aria-hidden="true">{number(i + 1)}</span>
+            <div class="title">
+              <h2>{name}</h2>
+              {status && <span class="status">{status}</span>}
+            </div>
+            <div class="description">
+              <p>{text}</p>
+              {url && <a class="external" href={url}>{action} <Arrow /></a>}
+              {image && (
+                <details>
+                  <summary>Скриншот <span class="visually-hidden">{name}</span></summary>
+                  <a class="preview" href={base + '/media/' + image + '.webp'} aria-label={'Открыть скриншот «' + name + '» в полном размере'}>
+                    <img alt={'Интерфейс «' + name + '»'} loading="lazy" decoding="async" src={base + '/media/' + image + '.webp'} />
+                  </a>
+                </details>
+              )}
+            </div>
+            {(i===1 || i===2) && <a class="scene interactive" href={base + '/#' + (i + 1)} aria-label={'К сцене «' + name + '»'}>К сцене <Arrow /></a>}
+          </li>
+        )}
+      </ol>
+    </main>
+    <footer>
+      <a class="write" href={telegram}>Написать в Telegram <Arrow /></a>
+      <a class="up" href="#start">Наверх <Arrow /></a>
+    </footer>
+    <div class="grain"></div>
+    <script>
+      // The whole list is useful without a canvas. Only offer the tour if it can run.
+      if (!new URLSearchParams(location.search).has('fallback') && 'WebGL2RenderingContext' in window) {
+        const context = document.createElement('canvas').getContext('webgl2')
+        if (context) {
+          document.documentElement.classList.add('can-tour')
+          context.getExtension('WEBGL_lose_context')?.loseContext()
+        }
+      }
+    </script>
+  </body>
+</html>

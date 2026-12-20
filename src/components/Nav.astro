@@ -1,0 +1,13 @@
+---
+import Brand from './Brand.astro'
+import Arrow from './Arrow.astro'
+import {base, telegram} from '../projects'
+---
+<header class="top">
+  <a href={base+'/'} aria-label="К началу" data-go="0"><Brand/></a>
+  <nav aria-label="Навигация">
+    <button id="contents" aria-haspopup="dialog"><i></i>Проекты</button>
+    <a href={base+'/list/'}>Всё списком</a>
+  </nav>
+  <a class="contact" href={telegram} target="_blank" rel="noopener">Telegram <Arrow/></a>
+</header>

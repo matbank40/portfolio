@@ -1,0 +1,17 @@
+---
+import {base} from '../projects'
+import '../styles/base.css'
+const {title='Кирилл Монаенков — сайты, программы и боты'}=Astro.props
+const description = 'Матбанк, лунные кратеры, PC Time, бот для дискотеки и проекты в работе.'
+---
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+<title>{title}</title>
+<meta name="description" content={description}/>
+<meta property="og:title" content={title}/>
+<meta property="og:description" content={description}/>
+<meta property="og:type" content="website"/>
+<meta property="og:locale" content="ru_RU"/>
+<meta property="og:url" content={new URL(Astro.url.pathname, Astro.site)}/>
+<meta property="og:image" content={new URL(base+'/media/print.webp', Astro.site)}/>
+<link rel="icon" type="image/svg+xml" href={base+'/icon.svg'}/>

@@ -1,0 +1,42 @@
+---
+import {base,projects,number} from '../projects'
+import Head from '../components/Head.astro'
+import Nav from '../components/Nav.astro'
+import Arrow from '../components/Arrow.astro'
+import '../styles/tour.css'
+---
+<html lang="ru"><head>
+  <Head/>
+  <link rel="preload" href={base+'/media/print.webp'} as="image" fetchpriority="high"/>
+  <noscript><meta http-equiv="refresh" content={'0;url='+base+'/list/'}/></noscript>
+</head>
+<body>
+  <Nav/>
+  <main class="stage">
+    <canvas aria-hidden="true"></canvas>
+    <div class="prelude">
+      <h1>Кирилл</h1>
+      <div class="print"><img alt="" width="1448" height="1086" src={base+'/media/print.webp'} fetchpriority="high"/></div>
+    </div>
+    {['Платон 101','Коперник 96','Тихо 85','Клавий 231'].map(name=><div class="crater" hidden><b>{name.split(' ')[0]}</b> {name.split(' ')[1]} км</div>)}
+    <div class="intro"><strong>Кирилл Монаенков</strong><br/>Делаю сайты,<br/>программы и ботов</div>
+    <section class="label" style="visibility:hidden"><h2>{projects[1].name}</h2><p>{projects[1].text}</p></section>
+    <section class="nextup" hidden><h2>{projects[2].name}</h2><p>{projects[2].text}</p>
+      <a class="action" href={projects[2].url} target="_blank" rel="noopener">{projects[2].action}<Arrow/></a>
+    </section>
+    <div class="bar"><i></i></div>
+  </main>
+  <dialog aria-label="Проекты">
+    <button id="close" aria-label="Закрыть">Закрыть ×</button>
+    <nav>{projects.map((p,i)=><button data-go={i+1}><span>{number(i+1)}</span>{p.name}<Arrow/></button>)}</nav>
+  </dialog>
+  <div class="distance" aria-hidden="true" style="height:1000vh"></div>
+  <script>
+    import { start } from '../tour'
+    import { base } from '../projects'
+    start().catch(error=>{
+      console.warn('Открываю список проектов.',error)
+      location.replace(base+'/list/?fallback')
+    })
+  </script>
+</body></html>
