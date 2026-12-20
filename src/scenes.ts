@@ -13,8 +13,14 @@ export const posters = [
 ]
 export const introLength=9
 export const hold=1.04, crossing=2.12
-export const duration = introLength + posters.length*hold + (posters.length-1)*crossing
-export const starts=posters.map((_,i)=>introLength+i*(hold+crossing))
+const worlds: Record<string,number>={bank:4.65}
+let length=introLength
+export const starts=posters.map(({id},i)=>{
+  const start=length
+  length+=hold+(worlds[id]??0)+(i===posters.length-1?0:crossing)
+  return start
+})
+export const duration=length
 export const ranges=[
   {id:'cover',start:0,end:2.25/duration},
   {id:'moon',start:2.25/duration,end:7.11/duration},
@@ -26,7 +32,9 @@ posters.forEach((p,i)=>{links[p.project+1]=(starts[i]+hold*.45)/duration})
 export function spread(units:number){
   const i=Math.max(0,starts.findLastIndex(start=>start<=units))
   const t=units-starts[i]
-  return {i,t,pass:i===posters.length-1?0:Math.min(1,Math.max(0,(t-hold)/crossing))}
+  const extra=worlds[posters[i].id]??0
+  const world=extra?Math.max(0,Math.min(1,(t-hold)/extra)):0
+  return {i,t,world,pass:i===posters.length-1?0:Math.min(1,Math.max(0,(t-hold-extra)/crossing))}
 }
 export function still(value:number){
   const units=value*duration
