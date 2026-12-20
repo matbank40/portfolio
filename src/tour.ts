@@ -3,7 +3,7 @@ import { createBank, counts } from './exhibits/bank'
 import { createClock } from './exhibits/time'
 import { createMoon } from './exhibits/moon'
 import { base } from './projects'
-import { ranges, navigation, duration, posters, introLength, spread, still } from './scenes'
+import { ranges, navigation, duration, posters, introLength, spread } from './scenes'
 import { createWalker } from './walker'
 const $=<E extends HTMLElement=HTMLElement>(s:string)=>document.querySelector<E>(s)!
 const {lerp,clamp,damp}=T.MathUtils
@@ -131,8 +131,7 @@ export async function start(){
   addEventListener('resize',resize);resize()
   const tags=Array.from(document.querySelectorAll<HTMLElement>('.crater')),label=$('.label'),intro=$('.intro'),captions=Array.from(document.querySelectorAll<HTMLElement>('.caption')),spot=new T.Vector3()
   const mouse=new T.Vector2(),seen=new T.Vector2();addEventListener('pointermove',e=>mouse.set(e.clientX/w*2-1,e.clientY/h*2-1))
-  const max=()=>document.documentElement.scrollHeight-innerHeight
-  const motion=matchMedia('(prefers-reduced-motion: reduce)')
+  const hint=$('.next[data-go]'),enable=$('.enable')
   let clock=0,soft=0,manual=false,trail=0,way=1,pace=1
   let lastPass=0,previousIndex=-1,previousProgress=0
   function pose(i:number,wide:boolean){
@@ -143,7 +142,10 @@ export async function start(){
     return {x:x+(CAM.x-W*.5)*scale*(p.mirror?-1:1),y:h-(H-CAM.y)*scale,k:scale,m:p.mirror?1:0}
   }
   function tick(dt:number,at?:number){
-    clock+=dt;const target=at??clamp(scrollY/max(),0,1);soft=motion.matches?still(target):at!=null?at:damp(soft,target,9,dt)
+    const reduced=nav.reduced
+    if(reduced){dt=0;clock=0;at=nav.position()}
+    clock+=dt
+    soft=at??damp(soft,nav.position(),9,dt)
     const units=soft*duration,s=clamp(units/introLength,0,1)
     const {i:idx,pass,world}=spread(units)
     const inBank=posters[idx].id==='bank'&&world>0&&world<1
@@ -156,9 +158,9 @@ export async function start(){
     const dir=soft-previousProgress
     previousProgress=soft
     if(after&&Math.abs(dir)>1e-7)way=Math.sign(dir)
-    seen.x=motion.matches?0:damp(seen.x,mouse.x,4,dt);seen.y=damp(seen.y,mouse.y,4,dt)
+    seen.x=reduced?0:damp(seen.x,mouse.x,4,dt);seen.y=damp(seen.y,mouse.y,4,dt)
     const wide=w>h,IN=.25,OUT=.79,second=s>.5
-    const dive=second?1-clamp((s-OUT)/.175,0,1):clamp((s-.035)/(IN-.035),0,1)
+    const dive=second?1-clamp((s-OUT)/.175,0,1):clamp(s/IN,0,1)
     const rest=pose(idx,wide)
     const other=pose(Math.min(idx+1,posters.length-1),wide)
     const e=dive*dive*(3-2*dive),k0=wide?Math.min(h*.76,w*.7)/H:Math.min(h*.52,w*1.14)/H,k1=Math.hypot(w,h)/2/(CAM.hole/2)*1.02
@@ -171,7 +173,7 @@ export async function start(){
     const cx0=lerp(home.x,w/2,pull),cy0=lerp(home.y,h/2,pull)
     poster.visible=dive<.999
     u.k.value=k;u.at.value.set(cx0,cy0);u.turn.value=-.12*m*pull;u.mirror.value=second?rest.m:0;u.deep.value=ramp(e,.8,1)
-    u.sway.value=motion.matches?0:(seen.x*.9+Math.sin(clock*.6)*.25)*m*(1-e);u.time.value=clock;u.glint.value=((clock*46)%420)-190
+    u.sway.value=reduced?0:(seen.x*.9+Math.sin(clock*.6)*.25)*m*(1-e);u.time.value=clock;u.glint.value=((clock*46)%420)-190
     const nextIndex=Math.min(idx+1,posters.length-1)
     u.word.value=words[second?idx+1:0]
     u.word2.value=words[nextIndex+1]
@@ -283,6 +285,8 @@ export async function start(){
     // type
     const say=ramp(q,.05,.12)*(1-ramp(q,.275,.35));label.style.opacity=String(say);label.style.visibility=say<.01?'hidden':'';label.style.setProperty('--k',String((1-ramp(q,.05,.14))-ramp(q,.275,.38)))
     intro.style.opacity=String(1-ramp(dive,0,.22));intro.hidden=second||dive>.22
+    hint.hidden=reduced||second||dive>.09
+    enable.hidden=!reduced||second||dive>0
     captions.forEach((c,i)=>{
       const isNext=i===idx+1
       const a=i===idx?1-ramp(pass,0,.135):isNext?ramp(pass,.865,1):0
@@ -299,7 +303,7 @@ export async function start(){
     const signature=$('.signature')
     signature.hidden=!final
     if(final){
-      const fall=motion.matches?1:ramp(units-duration+1.04,0,.62)
+      const fall=reduced?1:ramp(units-duration+1.04,0,.62)
       const size=rest.k*H
       const x=rest.x-(CAM.x-W/2)*rest.k-size*.145
       signature.style.cssText='width:'+size*.195+'px;left:'+x+'px;top:'+(h-size*1.082-(1-fall)*h*.25)+'px;opacity:'+fall
@@ -310,13 +314,11 @@ export async function start(){
       el.style.color=pass>0&&pass*1.34-.17>(el.offsetLeft+el.offsetWidth/2+((el.parentNode as HTMLElement)===header?0:w*.4))/w?'#'+posters[nextIndex].ink.toString(16).padStart(6,'0'):''
     }
     document.body.classList.toggle('zoom',dive>.2&&dive<.85)
-    $('.bar i').style.transform=`scaleX(${soft})`
+    $('.bar i').style.transform=`scaleX(${reduced?nav.progress():soft})`
   }
-  const jump=navigation()
-  if(jump!=null) soft=jump
-  tick(0,soft)
+  const nav=navigation(p=>{manual=false;tick(0,p)})
+  tick(0,nav.position())
   $('.prelude').hidden=true
-  await moon.ready
   let last=performance.now(),slow=0
   const loop=(now:number)=>{
     requestAnimationFrame(loop)
@@ -332,11 +334,13 @@ export async function start(){
   requestAnimationFrame(loop)
   const resume=()=>{manual=false}
   for(const key of ['wheel','touchstart','keydown','pointerdown','resize']) addEventListener(key,resume,{passive:true})
+  // Loading the terrain should never block scrolling on the cover.
+  await moon.ready
   window.__ranges=ranges
   window.__seek=async p=>{
     manual=true;way=1;previousProgress=p;clock=0;mouse.set(0,0);seen.set(0,0)
     if(p*duration>=introLength-1.6)await Promise.all([loadBank(),loadShot()])
-    window.scrollTo({top:max()*p,behavior:'instant'})
+    nav.scrollToPose(p)
     trail=-Infinity
     tick(.016,p)
     await new Promise<void>(resolve=>requestAnimationFrame(()=>resolve()))

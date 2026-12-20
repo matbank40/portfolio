@@ -67,6 +67,25 @@ async function scrollTour(page, viewport, ranges, result) {
   }
 }
 
+// A changing scroll offset alone is not proof that the camera is moving.
+async function checkMotion(page) {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.locator('.enable').waitFor({ timeout: 3000 })
+  await page.keyboard.press('PageDown')
+  await page.locator('.label').waitFor({ timeout: 3000 })
+  await page.keyboard.press('Home')
+  await page.locator('.enable').click()
+  await page.mouse.wheel(0, 120)
+  await page.waitForFunction(() => {
+    const intro = document.querySelector('.intro')
+    return scrollY > 0 && Number(intro.style.opacity) < .99
+  }, undefined, { timeout: 3000 })
+  await page.keyboard.press('Home')
+  await page.locator('.next[data-go]').waitFor({ timeout: 3000 })
+  await page.reload()
+  await page.locator('.next[data-go]').waitFor({ timeout: 5000 })
+}
+
 async function inspect(browser, viewport) {
   const phone = viewport.width === 390
   const throttled = phone && process.env.MOBILE_4G === '1'
@@ -120,6 +139,7 @@ async function inspect(browser, viewport) {
     if (transferBytes > 4000000) result.warnings.push('Initial transfer exceeds 4 MB')
     const all = await page.evaluate(() => window.__ranges.map(({ id, start, end }) => ({ id, start, end })))
     result.ranges = readRanges(all)
+    await checkMotion(page)
     await scrollTour(page, viewport, result.ranges, result)
     for (const { id, start, end } of result.ranges) {
       for (const p of points) {

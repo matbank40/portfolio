@@ -30,35 +30,90 @@ export const ranges=[
 const links:Record<number,number>={0:0,2:3.15/duration}
 posters.forEach((p,i)=>{links[p.project+1]=(starts[i]+hold*.45)/duration})
 export function spread(units:number){
-  const i=Math.max(0,starts.findLastIndex(start=>start<=units))
+  let i=starts.length-1
+  while(i>0&&starts[i]>units)i--
   const t=units-starts[i]
   const extra=worlds[posters[i].id]??0
   const world=extra?Math.max(0,Math.min(1,(t-hold)/extra)):0
   return {i,t,world,pass:i===posters.length-1?0:Math.min(1,Math.max(0,(t-hold-extra)/crossing))}
 }
-export function still(value:number){
-  const units=value*duration
-  if(units<introLength)return units<1.65?0:units<7.4?links[2]:links[3]
-  const {i,pass}=spread(units)
-  return links[posters[i+(pass>.5?1:0)].project+1]
+// A compact strip of stills keeps the projects and their illustrations
+// accessible without making people scroll through the length of each flight.
+const frames=[0,links[2],5.36/duration]
+posters.forEach(({id,project},i)=>{
+  frames.push(links[project+1])
+  if(worlds[id]){
+    const moment=id==='time'?.73:.64
+    frames.push((starts[i]+hold+worlds[id]*moment)/duration)
+  }
+})
+function nearestFrame(p:number){
+  return frames.reduce((best,value,i)=>Math.abs(value-p)<Math.abs(frames[best]-p)?i:best,0)
 }
 export const menu=[1,...posters.map(p=>p.project)]
 declare global {
   interface Window {__seek:(value:number)=>Promise<void>;__ranges:typeof ranges}
 }
-export function navigation(){
+
+export function navigation(onModeChange:(position:number)=>void){
   const dialog=document.querySelector('dialog')!
   const open=document.querySelector<HTMLButtonElement>('#contents')!
+  const toggle=document.querySelector<HTMLButtonElement>('#motion')!
+  const enable=document.querySelector<HTMLButtonElement>('.enable')!
+  const distance=document.querySelector<HTMLElement>('.distance')!
+  const system=matchMedia('(prefers-reduced-motion: reduce)')
+  const key='portfolio.motion'
+  const url=new URL(location.href)
+  let preference=url.searchParams.get('motion')
+  try{preference??=localStorage.getItem(key)}catch{/* Private browsing may disable storage. */}
+  const useStills=()=>preference==='off'||(preference!=='on'&&system.matches)
+  let reduced=useStills()
+  const max=()=>Math.max(1,document.documentElement.scrollHeight-innerHeight)
+  const progress=()=>Math.min(1,Math.max(0,scrollY/max()))
+  function position(){
+    const p=progress()
+    return reduced?frames[Math.round(p*(frames.length-1))]:p
+  }
+  function scrollToPose(p:number,instant=true){
+    const progress=reduced?nearestFrame(p)/(frames.length-1):p
+    window.scrollTo({top:progress*max(),behavior:instant||reduced?'instant':'smooth'})
+  }
+  function layout(){
+    const length=reduced?(frames.length-1)*.76:duration
+    distance.style.setProperty('--screens',String(length+1))
+    toggle.textContent=reduced?'Включить анимацию':'Отключить анимацию'
+  }
+  function update(){
+    if(reduced===useStills())return
+    const p=position()
+    reduced=useStills()
+    layout()
+    scrollToPose(p)
+    onModeChange(position())
+  }
+  function switchMotion(){
+    if(dialog.open)dialog.close()
+    preference=reduced?'on':'off'
+    try{localStorage.setItem(key,preference)}catch{/* This page still works without storage. */}
+    if(url.searchParams.has('motion')){
+      const here=new URL(location.href)
+      here.searchParams.delete('motion')
+      history.replaceState(history.state,'',here)
+    }
+    update()
+  }
+  layout()
+  system.addEventListener('change',update)
+  toggle.onclick=enable.onclick=switchMotion
   open.onclick=()=>dialog.showModal()
   document.querySelector<HTMLButtonElement>('#close')!.onclick=()=>dialog.close()
   const go=(id:number,initial=false)=>{
     if(dialog.open)dialog.close()
     if(links[id]==null){location.assign(base+'/list/#project-'+id);return}
-    const p=links[id]
-    window.scrollTo({top:(document.documentElement.scrollHeight-innerHeight)*p,behavior:initial||matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})
-    return p
+    scrollToPose(links[id],initial)
   }
   for(const el of document.querySelectorAll<HTMLElement>('[data-go]'))el.onclick=ev=>{ev.preventDefault();go(Number(el.dataset.go))}
   addEventListener('hashchange',()=>go(Number(location.hash.slice(1))))
-  if(/^#\d+$/.test(location.hash))return go(Number(location.hash.slice(1)),true)
+  if(/^#\d+$/.test(location.hash))go(Number(location.hash.slice(1)),true)
+  return {get reduced(){return reduced},position,progress,scrollToPose}
 }
