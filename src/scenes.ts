@@ -13,7 +13,7 @@ export const posters = [
 ]
 export const introLength=9
 export const hold=1.04, crossing=2.12
-const worlds: Record<string,number>={bank:4.65}
+const worlds: Record<string,number>={time:3.85,bank:4.65}
 let length=introLength
 export const starts=posters.map(({id},i)=>{
   const start=length

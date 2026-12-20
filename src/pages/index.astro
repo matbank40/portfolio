@@ -2,6 +2,7 @@
 import {base,projects,number,telegram,github} from '../projects'
 import Crown from '../components/Crown.astro'
 import {posters,duration,menu} from '../scenes'
+import {usage} from '../exhibits/time'
 import Head from '../components/Head.astro'
 import Nav from '../components/Nav.astro'
 import Arrow from '../components/Arrow.astro'
@@ -14,7 +15,7 @@ import '../styles/tour.css'
 </head>
 <body>
   <Nav/>
-  <main class="stage">
+  <main class="stage" aria-label="Портфолио Кирилла Монаенкова">
     <canvas aria-hidden="true"></canvas>
     <div class="prelude">
       <h1>Кирилл</h1>
@@ -37,6 +38,15 @@ import '../styles/tour.css'
       </section>
     })}
     <div class="signature" hidden><Crown/></div>
+    <aside class="time-world" hidden>
+      <div class="clock-value"></div>
+      <div class="usage">
+        <h2>PC Time</h2>
+        <div class="sum"></div>
+        {usage.map(([name])=><div class="app">{name}<span></span><i></i></div>)}
+      </div>
+      <img class="time-image" width="270" height="457" alt="Время по приложениям в PC Time" hidden/>
+    </aside>
     <aside class="math" hidden>
       <div class="count"><b>1148</b><span>заданий<br/>Матбанк</span></div>
       <div class="task"></div>

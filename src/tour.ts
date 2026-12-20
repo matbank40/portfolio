@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { createBank, counts } from './exhibits/bank'
+import { createClock } from './exhibits/time'
 import { createMoon } from './exhibits/moon'
 import { base } from './projects'
 import { ranges, navigation, duration, posters, introLength, spread, still } from './scenes'
@@ -20,9 +21,12 @@ export async function start(){
   const [photo,torso,arm,leg]=await Promise.all(['portrait','torso','arm','leg'].map(k=>L.loadAsync(base+'/media/'+A[k]+'.webp'))); photo.anisotropy=8
   for(const t of [torso,arm,leg])t.anisotropy=8
   const words=['КИРИЛЛ',...posters.map(p=>p.word)].map(s=>{
-    const c=document.createElement('canvas');c.width=1920;c.height=720;const g=c.getContext('2d')!
+    const c=document.createElement('canvas')
+    c.width=Math.min(1920,Math.max(960,Math.ceil(innerWidth*devicePixelRatio)))
+    c.height=Math.min(768,Math.ceil(innerHeight*devicePixelRatio*.55))
+    const g=c.getContext('2d')!
     g.font='900 1000px "Sofia Sans Extra Condensed Variable"';const m=g.measureText(s),w=m.actualBoundingBoxRight+m.actualBoundingBoxLeft,h=m.actualBoundingBoxAscent+m.actualBoundingBoxDescent
-    g.setTransform(1920/w,0,0,720/h,0,0);g.font='900 1000px "Sofia Sans Extra Condensed Variable"';g.fillText(s,m.actualBoundingBoxLeft,m.actualBoundingBoxAscent)
+    g.setTransform(c.width/w,0,0,c.height/h,0,0);g.font='900 1000px "Sofia Sans Extra Condensed Variable"';g.fillText(s,m.actualBoundingBoxLeft,m.actualBoundingBoxAscent)
     const t=new T.CanvasTexture(c);t.anisotropy=8;return t
   })
   const banner=(()=>{const c=document.createElement('canvas');c.width=4096;c.height=620;const g=c.getContext('2d')!;g.font='900 820px "Sofia Sans Extra Condensed Variable"';const m=g.measureText('ЛУННЫЕ КРАТЕРЫ'),k=4080/m.width;g.setTransform(k,0,0,k,8,600);g.fillStyle='#f0ede3';g.fillText('ЛУННЫЕ КРАТЕРЫ',0,0);const t=new T.CanvasTexture(c);t.anisotropy=8;t.colorSpace=T.SRGBColorSpace
@@ -30,6 +34,17 @@ export async function start(){
   const space=new T.Scene(),cam=new T.OrthographicCamera(-1,1,1,-1,.1,12000);cam.position.z=6000
   const moon=createMoon();space.add(moon.root)
   const math=$('.math'), task=$('.task'), openBank=$('.math .action')
+  const dial=createClock()
+  space.add(dial.root)
+  const screen=$<HTMLImageElement>('.time-image')
+  let shotReady:Promise<void>|undefined
+  function loadShot(){
+    if(!shotReady){
+      screen.src=base+'/media/pc-apps.webp'
+      shotReady=screen.decode().catch(()=>{screen.hidden=true})
+    }
+    return shotReady
+  }
   const light=new T.DirectionalLight(0xfff4e3,2.7)
   light.position.set(-4,7,4)
   space.add(light,new T.HemisphereLight(0xe4edff,0xd4bea4,1.15))
@@ -57,6 +72,7 @@ export async function start(){
     void main(){
       vec2 s=vec2(gl_FragCoord.x,res.y*ratio-gl_FragCoord.y)/ratio;              // css px, y down
       if(reveal>0. && abs((s.y/res.y)-.5)<.51*reveal)discard;
+      if(reveal<0. && distance(s,res*.5)<-reveal*length(res)*.51)discard;
       // portrait pixel under this screen pixel; the camera rolls around the lens
       float edge=change*1.34-.17;
       float wipe=smoothstep(-.0015,.0015,edge-s.x/res.x);
@@ -110,7 +126,8 @@ export async function start(){
   poster.frustumCulled=false
   poster.renderOrder=10;space.add(poster)
   let w=0,h=0
-  const resize=()=>{w=innerWidth;h=innerHeight;const d=Math.min(devicePixelRatio,2);r.setPixelRatio(d);r.setSize(w,h,false);u.ratio.value=d;u.res.value.set(w,h);cam.left=-w/2;cam.right=w/2;cam.top=h/2;cam.bottom=-h/2;cam.updateProjectionMatrix();stars.material.uniforms.px.value=d}
+  let pixelLimit=2
+  const resize=()=>{w=innerWidth;h=innerHeight;const d=Math.min(devicePixelRatio,pixelLimit);r.setPixelRatio(d);r.setSize(w,h,false);u.ratio.value=d;u.res.value.set(w,h);cam.left=-w/2;cam.right=w/2;cam.top=h/2;cam.bottom=-h/2;cam.updateProjectionMatrix();stars.material.uniforms.px.value=d}
   addEventListener('resize',resize);resize()
   const tags=Array.from(document.querySelectorAll<HTMLElement>('.crater')),label=$('.label'),intro=$('.intro'),captions=Array.from(document.querySelectorAll<HTMLElement>('.caption')),spot=new T.Vector3()
   const mouse=new T.Vector2(),seen=new T.Vector2();addEventListener('pointermove',e=>mouse.set(e.clientX/w*2-1,e.clientY/h*2-1))
@@ -130,14 +147,16 @@ export async function start(){
     const units=soft*duration,s=clamp(units/introLength,0,1)
     const {i:idx,pass,world}=spread(units)
     const inBank=posters[idx].id==='bank'&&world>0&&world<1
+    const inTime=posters[idx].id==='time'&&world>0&&world<1
     const reveal=ramp(world,0,.115)*(1-ramp(world,.875,1))
-    u.reveal.value=reveal
+    u.reveal.value=inTime?-reveal:reveal
+    if(units>introLength-1.6&&!shotReady)void loadShot()
     if((units>=introLength-1.6 || inBank)&&!bank)void loadBank()
     const after=units>=introLength
     const dir=soft-previousProgress
     previousProgress=soft
     if(after&&Math.abs(dir)>1e-7)way=Math.sign(dir)
-    seen.x=damp(seen.x,mouse.x,4,dt);seen.y=damp(seen.y,mouse.y,4,dt)
+    seen.x=motion.matches?0:damp(seen.x,mouse.x,4,dt);seen.y=damp(seen.y,mouse.y,4,dt)
     const wide=w>h,IN=.25,OUT=.79,second=s>.5
     const dive=second?1-clamp((s-OUT)/.175,0,1):clamp((s-.035)/(IN-.035),0,1)
     const rest=pose(idx,wide)
@@ -152,7 +171,7 @@ export async function start(){
     const cx0=lerp(home.x,w/2,pull),cy0=lerp(home.y,h/2,pull)
     poster.visible=dive<.999
     u.k.value=k;u.at.value.set(cx0,cy0);u.turn.value=-.12*m*pull;u.mirror.value=second?rest.m:0;u.deep.value=ramp(e,.8,1)
-    u.sway.value=(seen.x*.9+Math.sin(clock*.6)*.25)*m*(1-e);u.time.value=clock;u.glint.value=((clock*46)%420)-190
+    u.sway.value=motion.matches?0:(seen.x*.9+Math.sin(clock*.6)*.25)*m*(1-e);u.time.value=clock;u.glint.value=((clock*46)%420)-190
     const nextIndex=Math.min(idx+1,posters.length-1)
     u.word.value=words[second?idx+1:0]
     u.word2.value=words[nextIndex+1]
@@ -194,6 +213,22 @@ export async function start(){
     const pan=clamp((q-.40)/.45,0,1),capH=h*(wide?.40:.24),bw=capH/banner.cap*(4096/620)
     banner.mesh.visible=pan>0&&pan<1;banner.mesh.scale.set(bw,bw,1);banner.mesh.position.set(lerp(w/2+bw/2,-w/2-bw/2,pan),h*(wide?.5-.115:.5-.2)-capH/2,-1500)
     stars.scale.set(w*(1+.25*q),w*(1+.25*q),1);stars.position.set(-q*w*.12,0,-2500);stars.rotation.z=roll*.06
+    dial.root.visible=inTime
+    dial.ui.hidden=!inTime
+    if(inTime){
+      const {x,diameter,floor,travel}=dial.update(world,w,h,ramp(reveal,.85,1))
+      const z=diameter*.328/man.height
+      const step=travel-trail
+      trail=travel
+      pace=at!=null?1:damp(pace,clamp(Math.abs(step)/Math.max(dt,.008)/(man.stride*z*.43),0,1),Math.abs(step)>.02?19:6,dt)
+      man.root.visible=shade.visible=reveal>.992
+      man.root.position.set(x-w/2,h/2-floor,3000)
+      man.root.rotation.z=0
+      man.root.scale.set(z*way,z,z)
+      man.update(way*travel/(man.stride*z),pace,Math.sin(clock*1.6)*(1-pace))
+      shade.position.set(x-w/2,h/2-floor,2990);shade.rotation.z=0
+      shade.scale.set(man.stride*z*.78,diameter*.018,1)
+    }
     if(bank)bank.root.visible=inBank
     math.hidden=!inBank
     if(inBank&&bank){
@@ -242,7 +277,7 @@ export async function start(){
     }
     previousIndex=idx
     stars.visible=moon.root.visible=dive>.001
-    r.setClearColor(inBank?0xf0ede3:0x0b0c0f,1);r.clear();r.render(space,cam);
+    r.setClearColor(inBank||inTime?0xf0ede3:0x0b0c0f,1);r.clear();r.render(space,cam);
     moon.root.updateWorldMatrix(true,true)
     moon.marks.forEach((mark,i)=>{const on=mark.shown>.35,t=tags[i];t.hidden=!on;if(!on)return;mark.anchor.getWorldPosition(spot);const rr=size*mark.km/6950;t.style.transform=`translate(${Math.min(w-t.offsetWidth-14,spot.x+w/2+rr*.8+10)}px,${h/2-spot.y-rr*.8-22}px)`;t.style.opacity=String(ramp(mark.shown,.35,1))})
     // type
@@ -282,10 +317,16 @@ export async function start(){
   tick(0,soft)
   $('.prelude').hidden=true
   await moon.ready
-  let last=performance.now()
+  let last=performance.now(),slow=0
   const loop=(now:number)=>{
     requestAnimationFrame(loop)
-    if(!manual&&!document.hidden) tick(Math.min(.05,(now-last)/1000))
+    if(!manual&&!document.hidden){
+      const elapsed=now-last
+      if(elapsed>26&&elapsed<100&&r.getPixelRatio()>1&&++slow>30){
+        pixelLimit=Math.max(1,pixelLimit-.5);resize();slow=0
+      }
+      tick(Math.min(.05,elapsed/1000))
+    }
     last=now
   }
   requestAnimationFrame(loop)
@@ -294,7 +335,7 @@ export async function start(){
   window.__ranges=ranges
   window.__seek=async p=>{
     manual=true;way=1;previousProgress=p;clock=0;mouse.set(0,0);seen.set(0,0)
-    if(p*duration>=introLength-1.6)await loadBank()
+    if(p*duration>=introLength-1.6)await Promise.all([loadBank(),loadShot()])
     window.scrollTo({top:max()*p,behavior:'instant'})
     trail=-Infinity
     tick(.016,p)
