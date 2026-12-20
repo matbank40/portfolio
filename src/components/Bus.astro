@@ -1,0 +1,65 @@
+---
+const windowXs=[44,172,297,490,618,809,913]
+---
+<div class="bus-stage" aria-hidden="true">
+  <div class="sun"></div>
+  <div class="town distant"></div><div class="town near"></div>
+  <svg class="cables" viewBox="0 0 1600 300" preserveAspectRatio="none" fill="none" stroke="currentColor">
+    <path d="M0 80Q350 197 665 48Q1060 230 1490 54L1600 95M0 116Q373 215 665 89Q1050 245 1490 91L1600 120"/>
+    <path stroke-width="8" d="M665 300V32M1490 300V40"/>
+    <path stroke-width="5" d="M651 48H678M651 89H678M1477 54H1508M1477 91H1508"/>
+  </svg>
+  <div class="asphalt"></div>
+  <div class="station">
+    <i></i><i></i>
+    <svg viewBox="0 0 60 60" fill="none" stroke="#181714" stroke-width="3">
+      <rect x="1.5" y="1.5" width="57" height="57" rx="4" fill="#ffce53"/>
+      <rect x="14" y="10" width="32" height="34" rx="6" fill="#181714"/>
+      <path d="M18 45V50M42 45V50" stroke-width="5"/><path d="M18 18H42V32H18Z" fill="#ffce53" stroke="none"/>
+      <path d="M18 39H23M37 39H42M24 14H36" stroke="#ffce53"/>
+    </svg>
+  </div>
+  <svg class="transit" viewBox="0 0 1180 350">
+    <defs>
+      <linearGradient id="coach" x1="0" x2="0" y1="0" y2="1">
+        <stop stop-color="#fffcef"/><stop offset=".46" stop-color="#eae6d7"/><stop offset=".87" stop-color="#c5c0ae"/><stop offset="1" stop-color="#736f64"/>
+      </linearGradient>
+      <linearGradient id="windows" x1="0" x2=".28" y1="0" y2="1">
+        <stop stop-color="#48483f"/><stop offset=".53" stop-color="#242427"/><stop offset="1" stop-color="#0e1010"/>
+      </linearGradient>
+      <pattern id="engine" patternUnits="userSpaceOnUse" width="4" height="9"><path d="M0 0H4" stroke="#383938" stroke-width="5"/></pattern>
+      <g id="tyre">
+        <circle r="63" fill="#11100f"/><circle r="55" fill="#262420" stroke="#3a3933" stroke-width="2"/>
+        <circle r="39" fill="#a5a394" stroke="#080908" stroke-width="4"/><circle r="30" fill="none" stroke="#141413" stroke-width="8" stroke-dasharray="9.42 9.42"/>
+        <circle r="21" fill="#57574f"/><circle r="15" fill="#e1dfce"/><circle r="11" fill="none" stroke="#6b6861" stroke-width="4" stroke-dasharray="4.31 4.31"/>
+      </g>
+      <g id="door">
+        <path fill="#161819" d="M0 0H58V232H0Z"/><rect x="5" y="5" width="48" height="210" rx="6" fill="url(#windows)" stroke="#85837b" stroke-width="2"/>
+        <path d="M38 43V195" stroke="#db9a29" stroke-width="6"/><path d="M7 134H51" stroke="#111" stroke-width="6"/>
+      </g>
+    </defs>
+    <ellipse cx="581" cy="334" rx="566" ry="15" fill="#131313" opacity=".8"/>
+    <path fill="#343432" d="M355 30L372 12H743L779 30M94 41V13H285V38"/>
+    <path fill="#e3e1ce" d="M46 35L69 6H325L345 35M372 33L395 9H768L805 33"/>
+    <path fill="url(#coach)" stroke="#171716" stroke-width="4" d="M22 273V50Q23 28 51 28H1094Q1122 28 1128 69L1143 172V275L1124 294H32Z"/>
+    <path d="M24 227H1141V271H25Z" fill="#e35026"/>
+    <path fill="#101214" d="M23 51H1121L1142 181V193H23ZM181 285a72 72 0 0 1 144 0v9H181ZM789 285a72 72 0 0 1 144 0v9H789Z"/>
+    {windowXs.map(x=><rect x={x} y="61" width={x>800?97:118} height="119" rx="5" fill="url(#windows)"/>)}
+    <path d="M75 64L40 164V64ZM194 62L171 126V62ZM224 63L181 180H212L257 63ZM570 63L528 178H569L606 63ZM835 63L814 126V63Z" fill="#faf6df" opacity=".14"/>
+    <path d="M26 112H1012M351 192V290M776 192V290M85 210H172V269H85Z" stroke="#272822" fill="none" stroke-width="3"/>
+    <path d="M37 206H158V266H37Z" fill="url(#engine)"/>
+    <path fill="#222" d="M902 68H1017V108H902Z"/>
+    <text x="959" y="94" fill="#ffc047" font-size="21" font-family="monospace" text-anchor="middle" font-weight="800">АВТОБУС</text>
+    {[360,664,961].map((x,i)=><g transform={'translate('+x+' 57)'}>
+      <rect width="119" height="237" fill="#141514"/>
+      <path d="M1 222H117M1 231H117M1 213H117" stroke="#888578" stroke-width="6"/>
+      <use href="#door" class:list={['panel-l',{opens:i>0}]}/>
+      <g transform="translate(118 0) scale(-1 1)"><use href="#door" class:list={['panel-r',{opens:i>0}]}/></g>
+    </g>)}
+    <path d="M1087 62L1119 63 1139 183H1088Z" fill="url(#windows)"/>
+    <path d="M1118 55L1163 60V111" stroke="#111" fill="none" stroke-width="7"/><rect x="1155" y="83" width="16" height="35" rx="5" fill="#383735"/>
+    <path d="M1120 218H1141V239H1111Z" fill="#fff5c3"/><path d="M1120 246H1140V254H1115Z" fill="#fd9c21"/>
+    <path d="M22 197V259" stroke="#972b13" stroke-width="12"/>
+    {[253,861].map(x=><g transform={'translate('+x+' 281)'}><use class="rolling" href="#tyre"/></g>)}
+  </svg>
+</div>

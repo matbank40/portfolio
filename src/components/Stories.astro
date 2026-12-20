@@ -1,0 +1,85 @@
+---
+import QRCode from 'qrcode'
+import {projects,telegram} from '../projects'
+import Bus from './Bus.astro'
+import '../styles/stories.css'
+const qr=await QRCode.toString(telegram,{type:'svg',margin:3,errorCorrectionLevel:'M',color:{dark:'#161612',light:'#fffdf3'}})
+const [bank,moon,,disco,school,bus,check]=projects
+const phrases=['на снимках Луны','по номерам экзамена']
+---
+<section class="story disco" data-story="disco" hidden>
+  <div class="spotlight"></div>
+  <div class="record" aria-hidden="true">
+    <i>КМ</i><b>✳</b>
+  </div>
+  <div class="dance-title" aria-hidden="true">Диско<br/>тека</div>
+  <div class="blurb"><h2>{disco.name}</h2><p>{disco.text}</p></div>
+  <div class="ticket-scene" aria-hidden="true">
+    <div class="ticket">
+      <div class="stub">
+        <div class="serial">КМ <span>✳</span> 0001</div>
+        <div class="admit">БИЛЕТ</div>
+        <div class="perforation"></div>
+        <strong>Школьная<br/>дискотека</strong>
+        <div class="stamp">✓ ПРОВЕРЕНО</div>
+      </div>
+      <div class="tear">
+        <div class="barcode" set:html={qr}/>
+        <div class="tg-name">@kmonaen</div>
+        <div class="scanline"></div>
+      </div>
+    </div>
+  </div>
+</section>
+<section class="story school" data-story="school" hidden>
+  <div class="blueprint"></div>
+  <div class="school-title" aria-hidden="true">Школьный<br/><em>ИИ</em></div>
+  <div class="blurb"><h2>{school.name} · {school.status}</h2><p>{school.text}</p></div>
+  <div class="rack-space" aria-hidden="true">
+    <div class="rack">
+      {[0,1,2].map(()=>
+        <div class="rack-unit">
+          <div class="rack-face">
+            <div class="handle"></div>
+            <div class="drives">
+              {Array.from({length:6},()=> <div class="drive"><i></i><b></b></div>)}
+            </div>
+            <div class="air"></div>
+            <div class="switch"></div>
+            <div class="handle"></div>
+          </div>
+          <div class="rack-side"></div>
+          <div class="lid"><i></i><i></i></div>
+        </div>
+      )}
+    </div>
+    <div class="rack-floor"></div>
+  </div>
+  <div class="deploy" aria-hidden="true">
+    <div>Развёртывание модели <b></b></div><i></i>
+  </div>
+</section>
+<section class="story bus" data-story="bus" hidden>
+  <div class="route-title" aria-hidden="true">Автобусы</div>
+  <div class="blurb"><h2>{bus.name} · {bus.status}</h2><p>{bus.text}</p></div>
+  <div class="arrival" aria-hidden="true"><span>До прибытия</span><strong>4 мин</strong></div>
+  <Bus/>
+</section>
+<section class="story text" data-story="text" hidden>
+  <div class="paper-stack" aria-hidden="true">
+    <article class="proof">
+      <div class="proof-head"><b>КМ.</b> <span>Текст для проверки</span></div>
+      <div class="excerpt">Нейросеть находит кратеры <mark>{phrases[0]}</mark> и измеряет их.</div>
+      <div class="excerpt">Задания разложены <mark>{phrases[1]}</mark> и собираются в вариант.</div>
+      <svg class="correction" viewBox="0 0 145 38" fill="none" stroke="#dc3825" stroke-width="2.5"><path d="M114 7C61 -2 1 4 3 19S135 47 141 21Q143 8 64 6" pathLength="1"/></svg>
+    </article>
+    {[moon,bank].map((p,i)=>
+      <div class="citation">
+        <b>{'0'+(i+1)}</b><h3>{p.name}</h3>
+        <div>…{p.text.split(phrases[i])[0].split(' ').slice(-2).join(' ')} <mark>{phrases[i]}</mark>…</div>
+      </div>
+    )}
+  </div>
+  <div class="check-title" aria-hidden="true">Плагнет</div>
+  <div class="blurb"><h2>{check.name} · {check.status}</h2><p>{check.text}</p></div>
+</section>

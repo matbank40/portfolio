@@ -1,7 +1,9 @@
 ---
 import {base,projects,number,telegram,github} from '../projects'
 import Crown from '../components/Crown.astro'
-import {posters,duration,menu} from '../scenes'
+import {posters,duration,menu,isStory} from '../scenes'
+import Astronaut from '../components/Astronaut.astro'
+import Stories from '../components/Stories.astro'
 import {usage} from '../exhibits/time'
 import Head from '../components/Head.astro'
 import Nav from '../components/Nav.astro'
@@ -16,7 +18,9 @@ import '../styles/tour.css'
 <body>
   <Nav/>
   <main class="stage" aria-label="Портфолио Кирилла Монаенкова">
+    <div class="projection">
     <canvas aria-hidden="true"></canvas>
+    <Astronaut/>
     <div class="prelude">
       <h1>Кирилл</h1>
       <div class="print"><img alt="" width="1448" height="1086" src={base+'/media/print.webp'} fetchpriority="high"/></div>
@@ -31,13 +35,14 @@ import '../styles/tour.css'
       Включить анимацию
     </button>
     <section class="label" style="visibility:hidden"><h2>{projects[1].name}</h2><p>{projects[1].text}</p></section>
-    {posters.map(({project,x})=>{
+    {posters.map(({project,x,id},i)=>{
+      if(isStory(id))return null
       const p=projects[project]
-      return p ? <section class:list={['caption',{'right':x<.5}]} hidden>
+      return p ? <section data-poster={i} class:list={['caption',{'right':x<.5}]} hidden>
         <h2>{p.name}{p.status && <span> · {p.status}</span>}</h2>
         <p>{p.text}</p>
         {p.url && <a class="action" href={p.url} target="_blank" rel="noopener">{p.action}<Arrow/></a>}
-      </section> : <section class="caption final" hidden>
+      </section> : <section data-poster={i} class="caption final" hidden>
         <h2>Кирилл Монаенков</h2>
         <a class="write" href={telegram} target="_blank" rel="noopener">Написать в Telegram <Arrow/></a>
         <div class="more"><a href={github} target="_blank" rel="noopener">GitHub <Arrow/></a>
@@ -49,16 +54,22 @@ import '../styles/tour.css'
       <div class="clock-value"></div>
       <div class="usage">
         <h2>PC Time</h2>
+        <div>Сегодня за компьютером</div>
         <div class="sum"></div>
         {usage.map(([name])=><div class="app">{name}<span></span><i></i></div>)}
       </div>
-      <img class="time-image" width="270" height="457" alt="Время по приложениям в PC Time" hidden/>
+      <div class="pc-shots" hidden>
+        <img class="overview" width="404" height="684" alt="Обзор времени за компьютером в PC Time"/>
+        <img class="time-image" width="396" height="681" alt="Время по приложениям в PC Time"/>
+      </div>
     </aside>
     <aside class="math" hidden>
       <div class="count"><b>1148</b><span>заданий<br/>Матбанк</span></div>
       <div class="task"></div>
       <a class="action" target="_blank" rel="noopener" href={projects[0].url}>{projects[0].action}<Arrow/></a>
     </aside>
+    </div>
+    <Stories/>
     <div class="bar"><i></i></div>
   </main>
   <dialog aria-label="Проекты">

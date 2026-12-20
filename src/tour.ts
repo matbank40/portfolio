@@ -3,7 +3,9 @@ import { createBank, counts } from './exhibits/bank'
 import { createClock } from './exhibits/time'
 import { createMoon } from './exhibits/moon'
 import { base } from './projects'
-import { ranges, navigation, duration, posters, introLength, spread } from './scenes'
+import { ranges, navigation, duration, posters, introLength, spread, isStory, cameraPosition } from './scenes'
+import { lunarJumps } from './exhibits/jump'
+import { makeStories } from './exhibits/stories'
 import { createWalker } from './walker'
 const $=<E extends HTMLElement=HTMLElement>(s:string)=>document.querySelector<E>(s)!
 const {lerp,clamp,damp}=T.MathUtils
@@ -20,7 +22,7 @@ export async function start(){
   const L=new T.TextureLoader()
   const [photo,torso,arm,leg]=await Promise.all(['portrait','torso','arm','leg'].map(k=>L.loadAsync(base+'/media/'+A[k]+'.webp'))); photo.anisotropy=8
   for(const t of [torso,arm,leg])t.anisotropy=8
-  const words=['КИРИЛЛ',...posters.map(p=>p.word)].map(s=>{
+  const words=['КИРИЛЛ',...posters.filter(p=>!isStory(p.id)).map(p=>p.word)].map(s=>{
     const c=document.createElement('canvas')
     c.width=Math.min(1920,Math.max(960,Math.ceil(innerWidth*devicePixelRatio)))
     c.height=Math.min(768,Math.ceil(innerHeight*devicePixelRatio*.55))
@@ -37,11 +39,15 @@ export async function start(){
   const dial=createClock()
   space.add(dial.root)
   const screen=$<HTMLImageElement>('.time-image')
+  const overview=$<HTMLImageElement>('.overview')
+  const jump=lunarJumps(),stories=makeStories()
+  const projection=$('.projection')
   let shotReady:Promise<void>|undefined
   function loadShot(){
     if(!shotReady){
       screen.src=base+'/media/pc-apps.webp'
-      shotReady=screen.decode().catch(()=>{screen.hidden=true})
+      overview.src=base+'/media/pc-overview.webp'
+      shotReady=Promise.all([screen,overview].map(el=>el.decode().catch(()=>{el.hidden=true}))).then(()=>{})
     }
     return shotReady
   }
@@ -62,44 +68,32 @@ export async function start(){
   stars.frustumCulled=false;space.add(stars)
   const rgb=(hex:number)=>new T.Vector3((hex>>16)/255,(hex>>8&255)/255,(hex&255)/255)
   const colors=posters.map(p=>({bg:rgb(p.paper),ink:rgb(p.ink)}))
-  const u={reveal:{value:0},change:{value:0},ink2:{value:rgb(0)},bg2:{value:rgb(0)},word2:{value:words[0]},target:{value:new T.Vector4()},ratio:{value:1},photo:{value:photo},word:{value:words[0]},res:{value:new T.Vector2()},k:{value:1},at:{value:new T.Vector2()},turn:{value:0},mirror:{value:0},bg:{value:new T.Color()},ink:{value:new T.Vector3(.082,.082,.07)},wordBox:{value:new T.Vector4()},wk:{value:1},deep:{value:0},sway:{value:0},time:{value:0},glint:{value:0}}
+  const u={reveal:{value:0},ratio:{value:1},photo:{value:photo},word:{value:words[0]},res:{value:new T.Vector2()},k:{value:1},at:{value:new T.Vector2()},turn:{value:0},mirror:{value:0},bg:{value:new T.Color()},ink:{value:new T.Vector3(.082,.082,.07)},wordBox:{value:new T.Vector4()},wk:{value:1},deep:{value:0},sway:{value:0},time:{value:0},glint:{value:0}}
   const poster=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({uniforms:u,transparent:true,depthTest:false,depthWrite:false,
     vertexShader:'void main(){gl_Position=vec4(position.xy,0.,1.);}',
     fragmentShader:`
-    uniform float reveal;uniform float ratio;uniform sampler2D photo,word,word2;
-    uniform vec3 ink2,bg2;uniform vec4 target;uniform float change;uniform vec2 res,at;uniform float k,turn,mirror,wk,deep,sway,time,glint;uniform vec3 ink,bg;uniform vec4 wordBox;
+    uniform float reveal;uniform float ratio;uniform sampler2D photo,word;
+    uniform vec2 res,at;uniform float k,turn,mirror,wk,deep,sway,time,glint;uniform vec3 ink,bg;uniform vec4 wordBox;
     float hash(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
     void main(){
       vec2 s=vec2(gl_FragCoord.x,res.y*ratio-gl_FragCoord.y)/ratio;              // css px, y down
       if(reveal>0. && abs((s.y/res.y)-.5)<.51*reveal)discard;
       if(reveal<0. && distance(s,res*.5)<-reveal*length(res)*.51)discard;
       // portrait pixel under this screen pixel; the camera rolls around the lens
-      float edge=change*1.34-.17;
-      float wipe=smoothstep(-.0015,.0015,edge-s.x/res.x);
-      float adv=mix(change,change-1.,wipe);
-      vec2 center=mix(at,target.xy,wipe);
-      float scale=mix(k,target.z,wipe);
-      float flip=mix(mirror,target.w,wipe);
-      vec2 d=(s-center-vec2(res.x*.054*adv,0.))/scale; float c=cos(turn),z=sin(turn); d=mat2(c,z,-z,c)*d; if(flip>.5)d.x=-d.x;
+      vec2 d=(s-at)/k; float c=cos(turn),z=sin(turn); d=mat2(c,z,-z,c)*d; if(mirror>.5)d.x=-d.x;
       vec2 i=vec2(651.8,264.)+d;
       i.x-=sway*smoothstep(690.,420.,i.y)*(6.+7.*(1.-pow(clamp(abs(i.x-715.)/250.,0.,1.),2.)));
       vec2 t=i/vec2(1448.,1086.);
       vec4 man=(t.x<0.||t.x>1.||t.y<0.||t.y>1.)?vec4(0.):texture2D(photo,vec2(t.x,1.-t.y));
-      vec3 col=mix(bg,bg2,wipe);
-      vec2 wp=((s-res*.5-vec2(res.x*.12*adv,0.))/wk+res*.5-wordBox.xy)/wordBox.zw;
+      vec3 col=bg;
+      vec2 wp=((s-res*.5)/wk+res*.5-wordBox.xy)/wordBox.zw;
       if(wp.x>0.&&wp.x<1.&&wp.y>0.&&wp.y<1.){
         vec2 uv=vec2(wp.x,1.-wp.y);
-        float mask=wipe>.5?texture2D(word2,uv).a:texture2D(word,uv).a;
-        col=mix(col,mix(ink,ink2,wipe),mask);
+        float mask=texture2D(word,uv).a;
+        col=mix(col,ink,mask);
       }
       col*=1.+(hash(floor(s*1.))-.5)*.05;
       col=mix(col,man.rgb,man.a);
-      if(change>0.) {
-        float motion=smoothstep(0.,.26,change)*(1.-smoothstep(.74,1.,change));
-        float bottom=smoothstep(.57,.96,s.y/res.y);
-        col=mix(col,vec3(.895,.883,.84),motion*(.23+.72*bottom));
-        gl_FragColor=vec4(col,1.);return;
-      }
       // The camera sits in the corner of the frame. Photographed pixels give way to a drawn surface up close.
       vec2 q=d*vec2(1.06,1.); float far=length(q), o=far/4.7, aa=.8/k/4.7;
       float close=smoothstep(3.5,15.,k);
@@ -133,7 +127,7 @@ export async function start(){
   const mouse=new T.Vector2(),seen=new T.Vector2();addEventListener('pointermove',e=>mouse.set(e.clientX/w*2-1,e.clientY/h*2-1))
   const hint=$('.next[data-go]'),enable=$('.enable')
   let clock=0,soft=0,manual=false,trail=0,way=1,pace=1
-  let lastPass=0,previousIndex=-1,previousProgress=0
+  let previousProgress=0
   function pose(i:number,wide:boolean){
     const p=posters[i]
     const right=p.x>.5
@@ -146,11 +140,23 @@ export async function start(){
     if(reduced){dt=0;clock=0;at=nav.position()}
     clock+=dt
     soft=at??damp(soft,nav.position(),9,dt)
-    const units=soft*duration,s=clamp(units/introLength,0,1)
-    const {i:idx,pass,world}=spread(units)
-    const inBank=posters[idx].id==='bank'&&world>0&&world<1
-    const inTime=posters[idx].id==='time'&&world>0&&world<1
-    const reveal=ramp(world,0,.115)*(1-ramp(world,.875,1))
+    const units=soft*duration,s=cameraPosition(units)
+    const scene=spread(units)
+    const {i,pass,world}=scene
+    const id=posters[i].id
+    const story=stories(scene,w,h)
+    projection.hidden=story.covered
+    $('.bar i').style.transform=`scaleX(${reduced?nav.progress():soft})`
+    if(story.covered){
+      document.body.classList.remove('zoom')
+      document.body.style.color=story.light?'#f8eed3':'#151512'
+      previousProgress=soft
+      return
+    }
+    const inBank=id==='bank'&&world>0
+    const inTime=id==='time'&&world>0
+    const idx=id==='text'?posters.length-1:inTime&&pass>0?i+1:i
+    const reveal=ramp(world,0,.115)*(inTime?1-ramp(pass,0,1):1)
     u.reveal.value=inTime?-reveal:reveal
     if(units>introLength-1.6&&!shotReady)void loadShot()
     if((units>=introLength-1.6 || inBank)&&!bank)void loadBank()
@@ -162,7 +168,6 @@ export async function start(){
     const wide=w>h,IN=.25,OUT=.79,second=s>.5
     const dive=second?1-clamp((s-OUT)/.175,0,1):clamp(s/IN,0,1)
     const rest=pose(idx,wide)
-    const other=pose(Math.min(idx+1,posters.length-1),wide)
     const e=dive*dive*(3-2*dive),k0=wide?Math.min(h*.76,w*.7)/H:Math.min(h*.52,w*1.14)/H,k1=Math.hypot(w,h)/2/(CAM.hole/2)*1.02
     const k=(second?rest.k:k0)*Math.pow(k1/k0,e*.8+e*e*.2)
     const m=second?-1:1
@@ -174,16 +179,11 @@ export async function start(){
     poster.visible=dive<.999
     u.k.value=k;u.at.value.set(cx0,cy0);u.turn.value=-.12*m*pull;u.mirror.value=second?rest.m:0;u.deep.value=ramp(e,.8,1)
     u.sway.value=reduced?0:(seen.x*.9+Math.sin(clock*.6)*.25)*m*(1-e);u.time.value=clock;u.glint.value=((clock*46)%420)-190
-    const nextIndex=Math.min(idx+1,posters.length-1)
-    u.word.value=words[second?idx+1:0]
-    u.word2.value=words[nextIndex+1]
-    u.target.value.set(other.x,other.y,other.k,other.m)
-    u.change.value=pass
+    const final=posters[idx].id==='end'
+    u.word.value=words[!second?0:final?3:idx+1]
     u.ink.value.copy(second?colors[idx].ink:rgb(0x151512))
     const color=second?colors[idx].bg:rgb(0xfa4b2c)
     u.bg.value.setRGB(color.x,color.y,color.z)
-    u.ink2.value.copy(colors[nextIndex].ink);u.bg2.value.copy(colors[nextIndex].bg)
-    const final=posters[idx].id==='end'
     const ww=w*.925,wh=h*(second?(wide?(h<680?.344:final?.49:.402):.188):(wide?.518:.263))
     u.wordBox.value.set((w-ww)/2-seen.x*9,h*(wide?.165:.134),ww,wh)
     u.wk.value=Math.pow(k/(second?rest.k:k0),.42)
@@ -193,32 +193,21 @@ export async function start(){
     const inside=ramp(q,0,.13),up=ramp(q,.30,.47)*(1-ramp(q,.80,.95)),back=ramp(q,.86,1)
     let size=dive<1?Math.min(CAM.hole*k*.74,full*.9):lerp(full*.9,full,inside)
     let cx=dive<1?cx0:lerp(w/2,w*(wide?.675:.5),inside*(1-back)),cy=dive<1?cy0:lerp(h/2,h*(wide?.5:.62),inside*(1-back))
-    const Rb=Math.max(h*1.04,w*.66),horizon=h*(wide?.5:.6)
+    const Rb=Math.max(h*1.04,w*.66),horizon=h*(wide?.557:.626)
     size=lerp(size,2*Rb,up);cx=lerp(cx,w/2,up);cy=lerp(cy,horizon+Rb,1-Math.pow(1-up,1.6))
     const roll=2.25*ramp(q,.30,.47)+1.55*clamp((q-.45)/.40,0,1)+.12*q
     const show=[ramp(q,.17,.22)*(1-ramp(q,.285,.31)),ramp(q,.12,.18)*(1-ramp(q,.285,.31)),ramp(q,.52,.58)*(1-ramp(q,.77,.8)),ramp(q,.56,.63)*(1-ramp(q,.78,.81))]
     moon.root.position.set(cx-w/2,h/2-cy,0);moon.root.scale.setScalar(size)
     moon.update({spin:ramp(s,.0,.36),up,roll,eclipse:second?ramp(q,.84,.985):0,show})
-    // He walks along the horizon. The ground turns exactly as fast as his feet push it.
-    const R0=size/2,stepX=(v:number)=>lerp(-.07,1.09,clamp((v-.405)/.475,0,1))*w,mx=stepX(q),dx=mx-cx
-    const here=q>.405&&q<.88&&Math.abs(dx)<R0&&up>.5
-    man.root.visible=shade.visible=here
-    if(here){
-      const z=h*(wide?.43:.3)/man.height,walked=(v:number)=>stepX(v)+1.55*clamp((v-.45)/.40,0,1)*Rb,D=walked(q)
-      const step=D-trail;trail=D;if(Math.abs(step)>.02)way=Math.sign(step)
-      pace=at!=null?1:damp(pace,clamp(Math.abs(step)/Math.max(dt,.008)/(man.stride*z*.35),0,1),Math.abs(step)>.02?14:5,dt)
-      const tilt=Math.asin(clamp(dx/R0,-1,1)),fy=cy-Math.sqrt(R0*R0-dx*dx)+h*.006
-      man.root.position.set(mx-w/2,h/2-fy,3000);man.root.rotation.z=-tilt*.94;man.root.scale.set(z*way,z,z)
-      man.update(way*D/(man.stride*z),pace,Math.sin(clock*1.6)*(1-pace))
-      shade.position.set(mx-w/2,h/2-fy-h*.004,2990);shade.rotation.z=-tilt;shade.scale.set(man.stride*z*.8,h*.03,1)
-    }
+    jump(q,cx,cy,size/2,w,h)
+    man.root.visible=shade.visible=false
     const pan=clamp((q-.40)/.45,0,1),capH=h*(wide?.40:.24),bw=capH/banner.cap*(4096/620)
     banner.mesh.visible=pan>0&&pan<1;banner.mesh.scale.set(bw,bw,1);banner.mesh.position.set(lerp(w/2+bw/2,-w/2-bw/2,pan),h*(wide?.5-.115:.5-.2)-capH/2,-1500)
     stars.scale.set(w*(1+.25*q),w*(1+.25*q),1);stars.position.set(-q*w*.12,0,-2500);stars.rotation.z=roll*.06
     dial.root.visible=inTime
     dial.ui.hidden=!inTime
     if(inTime){
-      const {x,diameter,floor,travel}=dial.update(world,w,h,ramp(reveal,.85,1))
+      const {x,diameter,floor,travel}=dial.update(world,w,h,ramp(reveal,.77,1))
       const z=diameter*.328/man.height
       const step=travel-trail
       trail=travel
@@ -234,8 +223,7 @@ export async function start(){
     if(bank)bank.root.visible=inBank
     math.hidden=!inBank
     if(inBank&&bank){
-      // A horizontal slit in the poster opens into the graph. Use the same
-      // physical movement as on the Moon for the foreground crossing.
+      // A slit in the cover opens into the chart, then the live site capture.
       const show=ramp(world,.645,.776)
       const stacks=clamp((world-.385)/.286,0,1)
       const phase=world<.385?.34*ramp(world,.11,.385):world<.671?.34+.23*stacks:.57+show*.19
@@ -256,28 +244,8 @@ export async function start(){
       }
       openBank.hidden=phase<.66
       math.style.opacity=String(ramp(reveal,.85,1))
-      math.inert=reveal<.95
+      math.inert=reveal<.95||pass>.06
     }
-    const bankWalk=inBank&&world>.175&&world<.684
-    if(after && (pass>0||bankWalk)){
-      const distance=bankWalk?(world-.175)/.509:pass
-      const crossX=w*(distance*1.34-.17)
-      const z=(bankWalk?Math.min(h*.36,w*.54):Math.min(h*(wide?.56:.4),w*.76))/man.height
-      const floor=h*(bankWalk?(wide?.89:.82):.94)
-      const travelled=(w*1.34*distance)/z
-      const d=idx===previousIndex?Math.abs(distance-lastPass)*1.34*w/z:0
-      lastPass=distance
-      pace=at!=null?1:damp(pace,clamp(d/Math.max(.008,dt)/man.stride*2.7,0,1),d>.01?22:6,dt)
-      man.root.visible=shade.visible=true
-      man.root.position.set(crossX-w/2,h/2-floor,3000)
-      man.root.scale.set(z*way,z,z)
-      man.root.rotation.z=0
-      man.update(way*travelled/man.stride,pace,Math.sin(clock*1.6)*(1-pace))
-      shade.position.set(crossX-w/2,h/2-floor,2990)
-      shade.rotation.z=0
-      shade.scale.set(man.stride*z*.92,h*.035,1)
-    }
-    previousIndex=idx
     stars.visible=moon.root.visible=dive>.001
     r.setClearColor(inBank||inTime?0xf0ede3:0x0b0c0f,1);r.clear();r.render(space,cam);
     moon.root.updateWorldMatrix(true,true)
@@ -287,19 +255,18 @@ export async function start(){
     intro.style.opacity=String(1-ramp(dive,0,.22));intro.hidden=second||dive>.22
     hint.hidden=reduced||second||dive>.09
     enable.hidden=!reduced||second||dive>0
-    captions.forEach((c,i)=>{
-      const isNext=i===idx+1
-      const a=i===idx?1-ramp(pass,0,.135):isNext?ramp(pass,.865,1):0
-      const opacity=second?(1-ramp(dive,0,.16))*a*(1-ramp(reveal,0,.18)):0
+    captions.forEach(c=>{
+      const i=Number(c.dataset.poster)
+      const opacity=second&&i===idx?(1-ramp(dive,0,.16))*(1-ramp(reveal,0,.18)):0
       c.hidden=opacity<.005
       if(!c.hidden){
         c.style.opacity=String(opacity)
-        c.style.translate=((isNext?-1:1)*(1-opacity)*4)+'vw 0'
         c.style.color='#'+posters[i].ink.toString(16).padStart(6,'0')
-        c.inert=opacity<.4
+        c.inert=opacity<.4||id==='text'
       }
     })
-    document.body.style.color=dive>.20?'#f0ede3':second?'#'+posters[idx].ink.toString(16).padStart(6,'0'):'#151512'
+    document.body.style.color=story.light||dive>.20?'#f0ede3':second?'#'+posters[idx].ink.toString(16).padStart(6,'0'):'#151512'
+    document.body.classList.toggle('zoom',dive>.2&&dive<.85)
     const signature=$('.signature')
     signature.hidden=!final
     if(final){
@@ -308,13 +275,6 @@ export async function start(){
       const x=rest.x-(CAM.x-W/2)*rest.k-size*.145
       signature.style.cssText='width:'+size*.195+'px;left:'+x+'px;top:'+(h-size*1.082-(1-fall)*h*.25)+'px;opacity:'+fall
     }
-    const header=$('.top')
-    header.style.color=''
-    for(const el of header.querySelectorAll<HTMLElement>('a,button')){
-      el.style.color=pass>0&&pass*1.34-.17>(el.offsetLeft+el.offsetWidth/2+((el.parentNode as HTMLElement)===header?0:w*.4))/w?'#'+posters[nextIndex].ink.toString(16).padStart(6,'0'):''
-    }
-    document.body.classList.toggle('zoom',dive>.2&&dive<.85)
-    $('.bar i').style.transform=`scaleX(${reduced?nav.progress():soft})`
   }
   const nav=navigation(p=>{manual=false;tick(0,p)})
   tick(0,nav.position())

@@ -1,0 +1,91 @@
+---
+import {base} from '../projects'
+---
+<div class="lunar-jump" aria-hidden="true" hidden>
+  <div class="footprint"></div>
+  <svg class="suit" viewBox="0 0 320 400" fill="#eee7d9" stroke="#1b1b1b" stroke-width="2.1" stroke-linejoin="round">
+    <defs>
+      <linearGradient id="fabric">
+        <stop stop-color="#747474"/><stop offset=".18" stop-color="#cec9bc"/><stop offset=".6" stop-color="#fffcf1"/><stop offset=".94" stop-color="#c5bfb2"/><stop offset="1" stop-color="#fff"/>
+      </linearGradient>
+      <linearGradient id="glass" x1="0" y1="0" x2=".7" y2="1">
+        <stop stop-color="#fff8d2" stop-opacity=".85"/><stop offset=".38" stop-color="#e6ab55" stop-opacity=".06"/><stop offset=".7" stop-color="#ffcc75" stop-opacity=".2"/><stop offset="1" stop-color="#533019" stop-opacity=".85"/>
+      </linearGradient>
+      <clipPath id="helmet"><path d="M170 18Q223 1 232 56Q235 91 206 103L173 101Q151 59 170 18Z"/></clipPath>
+      <g id="thigh">
+        <path fill="url(#fabric)" d="M-25 -9Q0 -30 25 -10L23 22 26 29 22 40 24 48 19 75Q0 90 -21 74L-24 46 -20 36 -26 26Z"/>
+        <path stroke="#938e83" fill="none" d="M-19 25L4 32M-21 45L17 39M-21 49L4 58"/>
+        <path fill="#c64226" d="M-22 52Q0 58 22 52L21 63Q0 68 -21 63Z" stroke="none"/>
+      </g>
+      <g id="boot">
+        <path fill="url(#fabric)" d="M-20 1Q-8 -21 17 -8L21 17 18 23 22 33 18 60 15 71H-19L-21 29 -18 21Z"/>
+        <path fill="#939795" d="M-21 34H10V58H-20Z"/><path d="M-20 34H10V42H-20Z"/>
+        <path fill="none" stroke="#858278" d="M-17 8L10 15M-16 24L16 17M-14 67L14 64"/>
+        <path fill="#aba79d" d="M-20 68H16L21 79 42 84Q48 90 44 97H-22Z"/>
+        <path fill="#363839" d="M-22 91H45V99H-22Z"/><path stroke="#555" stroke-width="4" d="M-19 99H44" stroke-dasharray="4 4"/>
+        <path fill="none" d="M-16 74H17M-16 81H23"/>
+      </g>
+      <g id="sleeve">
+        <path fill="url(#fabric)" d="M-21 4C-27 -25 16 -31 21 -9L19 19 22 28 18 36 20 52 15 65 -14 69 -20 42 -17 32 -21 24Z"/>
+        <path fill="#cc3d21" d="M-21 14H20V24H-21Z" stroke="none"/>
+        <path stroke="#8c887f" stroke-width="2.8" d="M-17 34L14 38M-17 48L14 44M-17 54H12"/>
+        <circle cy="-3" r="13" fill="#292e36"/>
+        <path fill="#f3edda" d="M-10 4L9 -10 -4 7 -5 1Z" stroke="none"/>
+      </g>
+      <g id="glove">
+        <path fill="url(#fabric)" d="M-15 -4Q0 -13 14 -5L18 6 14 15 17 25 13 54H-12L-16 19 -12 12Z"/>
+        <path stroke="#89857a" d="M-12 9L11 14M-11 24L12 17M-10 29H8"/>
+        <path fill="#222" d="M-14 43H14V54H-14Z"/>
+        <path d="M-11 55L10 54 19 64 18 75 13 75 11 67 11 83Q7 89 -4 87L-13 78Z"/>
+        <path d="M-6 79V85M0 80V87M6 80V85" stroke="#888"/>
+      </g>
+    </defs>
+    {['back','front'].map((side,i)=>
+      <g>
+        <g data-leg={side} transform="translate(160 223)">
+          <use href="#thigh"/>
+          <g data-knee={side} transform="translate(0 76)"><use href="#boot"/></g>
+        </g>
+        {i===1 &&
+          <g id="eva-body">
+            <path fill="#bcb8ae" d="M72 85L104 78 132 85 121 201 69 190Z"/>
+            <path fill="url(#fabric)" d="M71 83L106 89 101 198 61 189 63 139Z"/>
+            <path stroke="#514d46" d="M69 115L104 121M64 161L100 167M62 167L99 173"/>
+            <path fill="#302d2c" d="M69 98L82 100 80 111 68 108Z"/>
+            <path stroke="#a29c92" d="M90 95L81 188M84 95L75 186"/>
+            <path fill="url(#fabric)" d="M124 92L190 98 210 119 202 171 207 190 194 228Q160 246 121 224L115 206 118 188 113 165 111 116Z"/>
+            <path fill="#373635" d="M114 183L205 185 206 198 118 196Z"/>
+            <path fill="#cac7bd" d="M181 182H204V201H181Z"/>
+            <path fill="url(#fabric)" d="M183 118L218 122 217 162 188 157Z"/>
+            <path fill="#282b2a" d="M202 125H215V136H202Z"/><circle cx="209" cy="146" r="5" fill="#e05236"/>
+            <path fill="none" stroke="#242523" stroke-width="9" d="M71 175Q64 254 166 221Q205 210 199 161"/>
+            <path fill="none" stroke="#b3a995" stroke-width="5" stroke-dasharray="3 1" d="M71 175Q64 254 166 221Q205 210 199 161"/>
+            <g id="eva-head">
+              <path fill="url(#fabric)" d="M128 95Q85 38 132 10C177 -14 220 9 228 43L201 96Z"/>
+              <path fill="#292928" d="M160 12Q230 -2 238 54Q240 89 208 108L166 107Q139 49 160 12Z"/>
+              <g clip-path="url(#helmet)">
+                <image href={base+'/media/w_torso.webp'} x="119" y="12" width="116" height="321"/>
+                <rect x="150" y="6" width="90" height="100" fill="url(#glass)"/>
+                <path d="M171 26Q196 12 221 30" stroke-width="6" stroke="#fffae9" opacity=".8" fill="none"/>
+              </g>
+              <path d="M116 30L170 31 182 74 119 73Z" fill="#b3b0a7"/>
+              <circle cx="149" cy="55" r="19" fill="url(#fabric)"/><circle cx="149" cy="55" r="10" fill="#303234"/>
+              <rect x="105" y="34" width="16" height="26" rx="3" fill="#ede9df"/>
+              <path fill="#383632" d="M123 89L201 98 201 109 120 102Z"/>
+              <path d="M120 94L201 103" stroke="#d0b998"/>
+            </g>
+          </g>}
+        <g data-arm={side} transform="translate(149 134)">
+          <use href="#sleeve"/>
+          <g data-elbow={side} transform="translate(0 63)"><use href="#glove"/></g>
+        </g>
+      </g>
+    )}
+  </svg>
+</div>
+<style>
+  .lunar-jump{position:absolute;top:0;left:0;pointer-events:none;z-index:1}
+  .suit{width:320px;height:400px;position:absolute;left:-160px;top:-398px;overflow:visible;transform-origin:160px 398px}
+  .footprint{width:200px;height:34px;background:radial-gradient(ellipse,#000c,transparent 70%);position:absolute;top:-17px;left:-100px}
+  [data-leg="back"],[data-arm="back"]{filter:brightness(.63)}
+</style>

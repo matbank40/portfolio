@@ -70,6 +70,14 @@ async function scrollTour(page, viewport, ranges, result) {
 // A changing scroll offset alone is not proof that the camera is moving.
 async function checkMotion(page) {
   await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.locator('.next[data-go]').waitFor({ timeout: 3000 })
+  await page.mouse.wheel(0, 120)
+  await page.waitForFunction(() => document.querySelector('.intro').style.opacity < .99,
+    undefined, { timeout: 3000 })
+  await page.keyboard.press('Home')
+  await page.waitForFunction(() => scrollY === 0)
+  await page.locator('#contents').click()
+  await page.locator('#motion').click()
   await page.locator('.enable').waitFor({ timeout: 3000 })
   await page.keyboard.press('PageDown')
   await page.locator('.label').waitFor({ timeout: 3000 })

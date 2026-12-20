@@ -1,8 +1,8 @@
 import * as T from 'three'
 
-// Times in minutes, transcribed from the PC Time project's screenshot-apps.png.
+// Times in minutes from the Overview tab, shown beside the live clock.
 export const usage = [
-  ['Vivaldi',240],['Telegram',127],['Командная строка',89],['Проводник',65],['Другие приложения',40]
+  ['Сессия',7],['В среднем за день',403],['Рекорд',561]
 ] as const
 const tau = Math.PI*2
 const {smoothstep:step,clamp} = T.MathUtils
@@ -62,7 +62,9 @@ export function createClock(){
   const bars=Array.from(ui.querySelectorAll<HTMLElement>('.app'))
   const sum=ui.querySelector<HTMLElement>('.sum')!
   const report=ui.querySelector<HTMLElement>('.usage')!
-  const preview=ui.querySelector<HTMLImageElement>('.time-image')!
+  const preview=ui.querySelector<HTMLElement>('.pc-shots')!
+  const overview=ui.querySelector<HTMLElement>('.overview')!
+  const apps=ui.querySelector<HTMLElement>('.time-image')!
   const pad=(v:number)=>String(v).padStart(2,'0')
   const format=(n:number)=>Math.floor(n/60)+' ч '+pad(n%60)+' мин'
   const setText=(el:Element,text:string)=>{if(el.textContent!==text)el.textContent=text}
@@ -73,12 +75,13 @@ export function createClock(){
     const y=wide?h*.528:Math.max(h*.31,70+diameter*.5)
     root.position.set(x-w/2,h/2-y,0)
     root.scale.setScalar(diameter)
-    const phase=clamp((t-.085)/.72,0,1)
-    const day=phase*1440
+    const phase=clamp((t-.085)/.685,0,1)
+    const day=phase*1439
     const display=Math.floor(day)
-    const turns=1.42*phase
+    const turns=.71*phase
     const spin=-turns*tau
-    const shot=step(t,.74,.825)*(1-step(t,.88,.97))
+    const shot=step(t,.675,.79)
+    const slide=step(t,.78,.94)
     face.material.color.setHex(0xfaf6ea).lerp(new T.Color(0xc9d2d6),Math.pow(2*phase-1,2))
     tick.rotation.z=spin
     large.rotation.z=spin*1.72
@@ -88,21 +91,22 @@ export function createClock(){
     counter.style.left=x+'px'
     counter.style.top=y-.108*diameter+'px'
     counter.style.fontSize=diameter*.229+'px'
-    setText(counter,pad(Math.floor(display/60))+':'+pad(display%60))
-    const fill=step(t,.13,.69)
-    let activeMinutes=0
+    setText(counter,pad(Math.floor(display/60)%24)+':'+pad(display%60))
+    const fill=step(t,.13,.575)
     bars.forEach((bar,i)=>{
       const n=usage[i][1]
       const current=Math.round(n*fill)
-      activeMinutes+=current
       setText(bar.querySelector('span')!,format(current))
-      bar.style.setProperty('--used',String(fill*n/usage[0][1]))
+      bar.style.setProperty('--used',String(fill*n/561))
     })
-    setText(sum,format(activeMinutes))
+    setText(sum,format(Math.round(561*fill)))
     report.style.opacity=String(1-shot)
     preview.hidden=shot===0
     preview.style.opacity=String(shot)
     preview.style.transform='translate(-50%,-50%) scale(' + (.78+.22*shot)+')'
+    overview.style.transform='translateX('+(22-15*slide)+'%) rotate('+(-6*slide)+'deg)'
+    apps.style.opacity=String(slide)
+    apps.style.transform='translateX('+(42*(1-slide)-7)+'%) rotate('+(4*slide)+'deg)'
     return {x,diameter,floor:y+.412*diameter,travel:turns*tau*.412*diameter}
   }
   return {root,ui,update}
